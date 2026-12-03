@@ -53,3 +53,9 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+# Additional exclusions
+*.so
+build/
+lib/
+*.py[codz]
