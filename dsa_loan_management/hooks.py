@@ -95,8 +95,9 @@ app_license = "mit"
 # Installation
 # ------------
 
-# before_install = "dsa_loan_management.install.before_install"
+before_install = "dsa_loan_management.roles.ensure_dsa_roles"
 # after_install = "dsa_loan_management.install.after_install"
+before_migrate = ["dsa_loan_management.roles.ensure_dsa_roles"]
 
 # Uninstallation
 # ------------
