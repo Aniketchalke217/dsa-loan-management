@@ -1,0 +1,289 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sec_acc",
+  "default_company",
+  "commission_item",
+  "payout_item",
+  "accounting",
+  "submit_invoice_on_generation",
+  "payout_requires_receipt",
+  "allow_partial_receipts",
+  "sec_tax",
+  "gst_enabled",
+  "tds_enabled",
+  "payout_tds_enabled",
+  "sec_auto",
+  "auto_assign_enabled",
+  "block_cross_org_duplicates",
+  "default_commission_arrangement",
+  "reminder_cooldown_days",
+  "reminder_max_count",
+  "document_reminder_days",
+  "approval_reminder_days",
+  "query_reminder_days",
+  "allow_self_verification",
+  "sec_risk",
+  "risk_max_foir",
+  "risk_max_ltv",
+  "risk_min_credit_score",
+  "risk_low_max_score",
+  "risk_medium_max_score",
+  "risk_high_max_score",
+  "sec_cb",
+  "credit_bureau_mode",
+  "credit_bureau_provider",
+  "credit_bureau_base_url",
+  "credit_bureau_client_id",
+  "credit_bureau_client_secret"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_acc",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Accounting"
+  },
+  {
+   "fieldname": "default_company",
+   "fieldtype": "Link",
+   "label": "Default Company",
+   "options": "Company"
+  },
+  {
+   "fieldname": "commission_item",
+   "fieldtype": "Link",
+   "label": "Commission Service Item (Sales Invoice)",
+   "options": "Item"
+  },
+  {
+   "fieldname": "payout_item",
+   "fieldtype": "Link",
+   "label": "Payout Service Item (Purchase Invoice)",
+   "options": "Item"
+  },
+  {
+   "fieldname": "accounting",
+   "fieldtype": "Table",
+   "label": "Company Accounting Configuration",
+   "options": "DSA Company Accounting"
+  },
+  {
+   "default": "0",
+   "description": "Off (recommended): the Sales Invoice is created as a draft for Accounts to review and submit in ERPNext.",
+   "fieldname": "submit_invoice_on_generation",
+   "fieldtype": "Check",
+   "label": "Submit Commission Sales Invoice Immediately After Approval"
+  },
+  {
+   "default": "1",
+   "fieldname": "payout_requires_receipt",
+   "fieldtype": "Check",
+   "label": "Release Shares Only Against Amounts Received"
+  },
+  {
+   "default": "1",
+   "fieldname": "allow_partial_receipts",
+   "fieldtype": "Check",
+   "label": "Allow Partial Receipts Against Lender Statements"
+  },
+  {
+   "fieldname": "sec_tax",
+   "fieldtype": "Section Break",
+   "label": "GST / TDS (leave disabled unless applicable)"
+  },
+  {
+   "fieldname": "gst_enabled",
+   "fieldtype": "Check",
+   "label": "Apply GST on Commission Invoices"
+  },
+  {
+   "fieldname": "tds_enabled",
+   "fieldtype": "Check",
+   "label": "Track TDS Deducted by Lenders"
+  },
+  {
+   "description": "Rates and thresholds come from the beneficiary's Tax Withholding Category; nothing is hard-coded.",
+   "fieldname": "payout_tds_enabled",
+   "fieldtype": "Check",
+   "label": "Apply TDS on Payouts via ERPNext Tax Withholding Category"
+  },
+  {
+   "fieldname": "sec_auto",
+   "fieldtype": "Section Break",
+   "label": "Automation"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_assign_enabled",
+   "fieldtype": "Check",
+   "label": "Auto-assign Applications"
+  },
+  {
+   "default": "1",
+   "fieldname": "block_cross_org_duplicates",
+   "fieldtype": "Check",
+   "label": "Block Cross-organization Duplicate Customers"
+  },
+  {
+   "default": "Centralized",
+   "fieldname": "default_commission_arrangement",
+   "fieldtype": "Select",
+   "label": "Default Commission Arrangement",
+   "options": "Centralized\nDirect"
+  },
+  {
+   "default": "3",
+   "fieldname": "reminder_cooldown_days",
+   "fieldtype": "Int",
+   "label": "Minimum Days Between Repeat Reminders"
+  },
+  {
+   "default": "5",
+   "fieldname": "reminder_max_count",
+   "fieldtype": "Int",
+   "label": "Maximum Reminders per Item"
+  },
+  {
+   "default": "3",
+   "fieldname": "document_reminder_days",
+   "fieldtype": "Int",
+   "label": "Pending Document Reminder (Days)"
+  },
+  {
+   "default": "2",
+   "fieldname": "approval_reminder_days",
+   "fieldtype": "Int",
+   "label": "Pending Approval Reminder (Days)"
+  },
+  {
+   "default": "3",
+   "fieldname": "query_reminder_days",
+   "fieldtype": "Int",
+   "label": "Open Lender Query Reminder (Days)"
+  },
+  {
+   "fieldname": "allow_self_verification",
+   "fieldtype": "Check",
+   "label": "Allow Uploader to Verify Own Document"
+  },
+  {
+   "fieldname": "sec_risk",
+   "fieldtype": "Section Break",
+   "label": "Risk Model Thresholds"
+  },
+  {
+   "default": "50",
+   "fieldname": "risk_max_foir",
+   "fieldtype": "Percent",
+   "label": "Max Acceptable FOIR (%)"
+  },
+  {
+   "default": "80",
+   "fieldname": "risk_max_ltv",
+   "fieldtype": "Percent",
+   "label": "Max Acceptable LTV (%)"
+  },
+  {
+   "default": "650",
+   "fieldname": "risk_min_credit_score",
+   "fieldtype": "Int",
+   "label": "Minimum Credit Score"
+  },
+  {
+   "default": "25",
+   "fieldname": "risk_low_max_score",
+   "fieldtype": "Int",
+   "label": "Low Risk Up To (Risk Score)"
+  },
+  {
+   "default": "50",
+   "fieldname": "risk_medium_max_score",
+   "fieldtype": "Int",
+   "label": "Medium Risk Up To (Risk Score)"
+  },
+  {
+   "default": "75",
+   "fieldname": "risk_high_max_score",
+   "fieldtype": "Int",
+   "label": "High Risk Up To (Risk Score)"
+  },
+  {
+   "fieldname": "sec_cb",
+   "fieldtype": "Section Break",
+   "label": "Credit Bureau Integration"
+  },
+  {
+   "default": "Manual",
+   "description": "Manual: analysts enter reports. API: requires a provider registered via the dsa_credit_bureau_providers hook.",
+   "fieldname": "credit_bureau_mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Manual\nAPI"
+  },
+  {
+   "depends_on": "eval:doc.credit_bureau_mode=='API'",
+   "fieldname": "credit_bureau_provider",
+   "fieldtype": "Data",
+   "label": "Provider Key"
+  },
+  {
+   "depends_on": "eval:doc.credit_bureau_mode=='API'",
+   "fieldname": "credit_bureau_base_url",
+   "fieldtype": "Data",
+   "label": "API Base URL"
+  },
+  {
+   "depends_on": "eval:doc.credit_bureau_mode=='API'",
+   "fieldname": "credit_bureau_client_id",
+   "fieldtype": "Data",
+   "label": "Client ID"
+  },
+  {
+   "depends_on": "eval:doc.credit_bureau_mode=='API'",
+   "fieldname": "credit_bureau_client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Accounts Executive"
+  },
+  {
+   "read": 1,
+   "role": "Credit Manager"
+  }
+ ],
+ "states": []
+}

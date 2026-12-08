@@ -1,0 +1,423 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "sanction",
+  "bank_link",
+  "application",
+  "lender",
+  "status",
+  "amount",
+  "request_date",
+  "tranche_no",
+  "tranche_key",
+  "is_final_tranche",
+  "sec_conf",
+  "disbursement_date",
+  "utr_number",
+  "payment_mode",
+  "beneficiary",
+  "col_c",
+  "sanctioned_amount",
+  "previously_disbursed",
+  "balance_after",
+  "sec_rec",
+  "reconciled",
+  "reconciled_on",
+  "reconciled_by",
+  "reconciliation_reference",
+  "commission",
+  "remarks",
+  "amended_from",
+  "sec_scope",
+  "business_owner",
+  "operating_entity",
+  "col_scope",
+  "assigned_unit",
+  "assigned_employee"
+ ],
+ "fields": [
+  {
+   "default": "DSA-DIS-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-DIS-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "sanction",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Sanction",
+   "options": "DSA Loan Sanction",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "sanction.bank_link",
+   "fieldname": "bank_link",
+   "fieldtype": "Link",
+   "label": "Lender Submission",
+   "options": "DSA Application Bank Link",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "sanction.application",
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Application",
+   "options": "DSA Loan Application",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "sanction.lender",
+   "fieldname": "lender",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Lender",
+   "options": "DSA Lender",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Requested",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Requested\nConfirmed\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Disbursement Amount",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "request_date",
+   "fieldtype": "Date",
+   "label": "Request Date"
+  },
+  {
+   "fieldname": "tranche_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Tranche No",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "tranche_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Tranche Key",
+   "no_copy": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "is_final_tranche",
+   "fieldtype": "Check",
+   "label": "Final Tranche",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_conf",
+   "fieldtype": "Section Break",
+   "label": "Confirmation (required on submit)"
+  },
+  {
+   "fieldname": "disbursement_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Disbursement Date"
+  },
+  {
+   "fieldname": "utr_number",
+   "fieldtype": "Data",
+   "label": "UTR / Reference No"
+  },
+  {
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "label": "Payment Mode",
+   "options": "NEFT\nRTGS\nIMPS\nCheque\nDirect to Builder\nOther"
+  },
+  {
+   "fieldname": "beneficiary",
+   "fieldtype": "Data",
+   "label": "Beneficiary"
+  },
+  {
+   "fieldname": "col_c",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sanctioned_amount",
+   "fieldtype": "Currency",
+   "label": "Sanctioned Amount",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "previously_disbursed",
+   "fieldtype": "Currency",
+   "label": "Previously Disbursed",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "balance_after",
+   "fieldtype": "Currency",
+   "label": "Balance After",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_rec",
+   "fieldtype": "Section Break",
+   "label": "Reconciliation"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciled",
+   "fieldtype": "Check",
+   "label": "Reconciled",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciled_on",
+   "fieldtype": "Date",
+   "label": "Reconciled On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciled_by",
+   "fieldtype": "Link",
+   "label": "Reconciled By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "reconciliation_reference",
+   "fieldtype": "Data",
+   "label": "Bank Statement Reference"
+  },
+  {
+   "fieldname": "commission",
+   "fieldtype": "Link",
+   "label": "Commission",
+   "no_copy": 1,
+   "options": "DSA Commission",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "DSA Loan Disbursement",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_scope",
+   "fieldtype": "Section Break",
+   "label": "Organization Scope"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "no_copy": 1,
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "no_copy": 1,
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Loan Disbursement",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Processing Executive",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Relationship Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Legal Executive"
+  },
+  {
+   "read": 1,
+   "role": "DSA Agent"
+  }
+ ],
+ "search_fields": "application, lender, utr_number",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "application",
+ "track_changes": 1
+}

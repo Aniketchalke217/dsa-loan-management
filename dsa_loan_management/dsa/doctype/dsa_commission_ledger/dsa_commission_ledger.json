@@ -1,0 +1,255 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "posting_date",
+  "commission",
+  "disbursement",
+  "ledger_type",
+  "entry_type",
+  "party_doctype",
+  "party",
+  "share_row",
+  "debit",
+  "credit",
+  "reference_doctype",
+  "reference_name",
+  "remarks",
+  "sec_scope",
+  "business_owner",
+  "operating_entity",
+  "col_scope",
+  "assigned_unit",
+  "assigned_employee"
+ ],
+ "fields": [
+  {
+   "default": "DSA-CL-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-CL-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Posting Date",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "commission",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Commission",
+   "options": "DSA Commission",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "disbursement",
+   "fieldtype": "Link",
+   "label": "Disbursement",
+   "options": "DSA Loan Disbursement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ledger_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Ledger",
+   "options": "Receivable\nPayable",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "entry_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Entry Type",
+   "options": "Accrual\nSettlement\nTDS\nAdjustment\nReversal",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "party_doctype",
+   "fieldtype": "Link",
+   "label": "Party Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Party",
+   "options": "party_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "share_row",
+   "fieldtype": "Data",
+   "label": "Share Row",
+   "read_only": 1
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Debit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Credit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Reference Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference",
+   "options": "reference_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_scope",
+   "fieldtype": "Section Break",
+   "label": "Organization Scope"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "no_copy": 1,
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "no_copy": 1,
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Commission Ledger",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  }
+ ],
+ "search_fields": "commission, party",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "commission",
+ "track_changes": 1
+}

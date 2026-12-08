@@ -1,0 +1,298 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "request",
+  "application",
+  "bureau",
+  "report_date",
+  "credit_score",
+  "score_version",
+  "source",
+  "sec_sum",
+  "total_active_loans",
+  "overdue_accounts",
+  "written_off_accounts",
+  "enquiries_last_6_months",
+  "col_s",
+  "total_outstanding",
+  "monthly_obligations",
+  "liabilities",
+  "report_file",
+  "summary",
+  "sec_scope",
+  "business_owner",
+  "operating_entity",
+  "col_scope",
+  "assigned_unit",
+  "assigned_employee"
+ ],
+ "fields": [
+  {
+   "default": "DSA-CBREP-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-CBREP-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "request",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Credit Bureau Request",
+   "options": "DSA Credit Bureau Request",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "request.application",
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Application",
+   "options": "DSA Loan Application",
+   "search_index": 1
+  },
+  {
+   "fetch_from": "request.bureau",
+   "fieldname": "bureau",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Credit Bureau",
+   "read_only": 1
+  },
+  {
+   "fieldname": "report_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Report Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "credit_score",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Credit Score",
+   "reqd": 1
+  },
+  {
+   "fieldname": "score_version",
+   "fieldtype": "Data",
+   "label": "Score Version"
+  },
+  {
+   "default": "Manual",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Manual Entry\nAPI"
+  },
+  {
+   "fieldname": "sec_sum",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "total_active_loans",
+   "fieldtype": "Int",
+   "label": "Active Loans"
+  },
+  {
+   "fieldname": "overdue_accounts",
+   "fieldtype": "Int",
+   "label": "Overdue Accounts"
+  },
+  {
+   "fieldname": "written_off_accounts",
+   "fieldtype": "Int",
+   "label": "Written-off Accounts"
+  },
+  {
+   "fieldname": "enquiries_last_6_months",
+   "fieldtype": "Int",
+   "label": "Enquiries (6 months)"
+  },
+  {
+   "fieldname": "col_s",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_outstanding",
+   "fieldtype": "Currency",
+   "label": "Total Outstanding",
+   "read_only": 1
+  },
+  {
+   "fieldname": "monthly_obligations",
+   "fieldtype": "Currency",
+   "label": "Monthly Obligations",
+   "read_only": 1
+  },
+  {
+   "fieldname": "liabilities",
+   "fieldtype": "Table",
+   "label": "Existing Loans and Liabilities",
+   "options": "DSA Existing Liability"
+  },
+  {
+   "fieldname": "report_file",
+   "fieldtype": "Attach",
+   "label": "Report File (private)"
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Analyst Summary"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_scope",
+   "fieldtype": "Section Break",
+   "label": "Organization Scope"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "no_copy": 1,
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "no_copy": 1,
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Credit Bureau Report",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Verification Executive",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Loan Processing Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Owner"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Admin"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Loan Processing Executive"
+  }
+ ],
+ "search_fields": "application, bureau",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "application",
+ "track_changes": 1
+}

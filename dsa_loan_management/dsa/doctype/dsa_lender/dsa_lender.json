@@ -1,0 +1,279 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:lender_name",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "lender_name",
+  "lender_category",
+  "status",
+  "customer",
+  "sec_contact",
+  "head_office_address",
+  "website",
+  "col_contact",
+  "support_email",
+  "support_phone",
+  "contacts",
+  "branches",
+  "sec_proc",
+  "default_tat_days",
+  "processing_notes",
+  "sec_int",
+  "integration_mode",
+  "integration_provider"
+ ],
+ "fields": [
+  {
+   "fieldname": "lender_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Lender Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "lender_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Category",
+   "options": "Bank\nNBFC\nHousing Finance Company\nCooperative Bank\nOther",
+   "reqd": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Active\nInactive"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "ERPNext Customer (for commission invoices)",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "sec_contact",
+   "fieldtype": "Section Break",
+   "label": "Contact Information"
+  },
+  {
+   "fieldname": "head_office_address",
+   "fieldtype": "Small Text",
+   "label": "Head Office Address"
+  },
+  {
+   "fieldname": "website",
+   "fieldtype": "Data",
+   "label": "Website",
+   "options": "URL"
+  },
+  {
+   "fieldname": "col_contact",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "support_email",
+   "fieldtype": "Data",
+   "label": "Support Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "support_phone",
+   "fieldtype": "Data",
+   "label": "Support Phone"
+  },
+  {
+   "fieldname": "contacts",
+   "fieldtype": "Table",
+   "label": "Lender Contacts",
+   "options": "DSA Lender Contact"
+  },
+  {
+   "fieldname": "branches",
+   "fieldtype": "Table",
+   "label": "Lender Branches",
+   "options": "DSA Lender Branch"
+  },
+  {
+   "fieldname": "sec_proc",
+   "fieldtype": "Section Break",
+   "label": "Processing"
+  },
+  {
+   "fieldname": "default_tat_days",
+   "fieldtype": "Int",
+   "label": "Default Turnaround (Days)"
+  },
+  {
+   "fieldname": "processing_notes",
+   "fieldtype": "Text Editor",
+   "label": "Processing Requirements"
+  },
+  {
+   "fieldname": "sec_int",
+   "fieldtype": "Section Break",
+   "label": "Integration"
+  },
+  {
+   "default": "Manual",
+   "fieldname": "integration_mode",
+   "fieldtype": "Select",
+   "label": "Integration Mode",
+   "options": "Manual\nAPI"
+  },
+  {
+   "depends_on": "eval:doc.integration_mode=='API'",
+   "description": "Key registered through the dsa_lender_providers hook. See docs/INTEGRATIONS.md.",
+   "fieldname": "integration_provider",
+   "fieldtype": "Data",
+   "label": "Integration Provider Key"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Lender",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Telecaller"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "DSA Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Document Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Loan Processing Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Relationship Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Legal Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Technical Executive"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "DSA Organization Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "DSA Staff"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "lender_name",
+ "track_changes": 1
+}

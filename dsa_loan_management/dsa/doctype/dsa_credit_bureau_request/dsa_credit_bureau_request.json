@@ -1,0 +1,362 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "application",
+  "customer_name",
+  "party_role",
+  "applicant_name",
+  "applicant_pan",
+  "bureau",
+  "status",
+  "sec_consent",
+  "consent_obtained",
+  "consent_mode",
+  "consent_date",
+  "consent_document",
+  "sec_req",
+  "integration_mode",
+  "provider_reference",
+  "requested_by",
+  "requested_on",
+  "failure_reason",
+  "report",
+  "sec_scope",
+  "business_owner",
+  "operating_entity",
+  "col_scope",
+  "assigned_unit",
+  "assigned_employee"
+ ],
+ "fields": [
+  {
+   "default": "DSA-CBR-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-CBR-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Application",
+   "options": "DSA Loan Application",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "application.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer",
+   "read_only": 1
+  },
+  {
+   "default": "Applicant",
+   "fieldname": "party_role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Party",
+   "options": "Applicant\nCo-Applicant\nGuarantor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "applicant_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Applicant Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "applicant_pan",
+   "fieldtype": "Data",
+   "label": "Applicant PAN",
+   "length": 10,
+   "permlevel": 1
+  },
+  {
+   "default": "CIBIL",
+   "fieldname": "bureau",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Credit Bureau",
+   "options": "CIBIL\nExperian\nEquifax\nCRIF High Mark",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nRequested\nReport Received\nFailed\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_consent",
+   "fieldtype": "Section Break",
+   "label": "Credit Bureau Consent"
+  },
+  {
+   "fieldname": "consent_obtained",
+   "fieldtype": "Check",
+   "label": "Consent Obtained",
+   "reqd": 1
+  },
+  {
+   "fieldname": "consent_mode",
+   "fieldtype": "Select",
+   "label": "Consent Mode",
+   "mandatory_depends_on": "eval:doc.consent_obtained",
+   "options": "\nOTP\nSigned Form\nE-Consent"
+  },
+  {
+   "fieldname": "consent_date",
+   "fieldtype": "Datetime",
+   "label": "Consent Date",
+   "mandatory_depends_on": "eval:doc.consent_obtained"
+  },
+  {
+   "fieldname": "consent_document",
+   "fieldtype": "Attach",
+   "label": "Consent Document (private)"
+  },
+  {
+   "fieldname": "sec_req",
+   "fieldtype": "Section Break",
+   "label": "Request Tracking"
+  },
+  {
+   "fieldname": "integration_mode",
+   "fieldtype": "Select",
+   "label": "Integration Mode",
+   "no_copy": 1,
+   "options": "Manual\nAPI",
+   "read_only": 1
+  },
+  {
+   "fieldname": "provider_reference",
+   "fieldtype": "Data",
+   "label": "Provider Reference",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "label": "Requested By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Datetime",
+   "label": "Requested On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "failure_reason",
+   "fieldtype": "Small Text",
+   "label": "Failure Reason",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "no_copy": 1,
+   "options": "DSA Credit Bureau Report",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_scope",
+   "fieldtype": "Section Break",
+   "label": "Organization Scope"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "no_copy": 1,
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "no_copy": 1,
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Credit Bureau Request",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Verification Executive",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Processing Executive",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Owner"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Admin"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Loan Processing Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Franchise Manager"
+  }
+ ],
+ "search_fields": "application, applicant_name, bureau",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "applicant_name",
+ "track_changes": 1
+}

@@ -1,0 +1,426 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "application",
+  "customer_name",
+  "credit_report",
+  "credit_score",
+  "col_a",
+  "assessed_by",
+  "risk_category",
+  "eligibility_result",
+  "sec_verif",
+  "verified_monthly_income",
+  "income_verified",
+  "employment_verified",
+  "avg_bank_balance",
+  "cheque_bounces_6m",
+  "banking_analysis_notes",
+  "sec_calc",
+  "requested_amount",
+  "tenure_months",
+  "assumed_interest_rate",
+  "property_value",
+  "col_c",
+  "existing_obligations",
+  "proposed_emi",
+  "foir",
+  "ltv",
+  "risk_score",
+  "sec_dec",
+  "internal_decision",
+  "decision_reason",
+  "conditions",
+  "amended_from",
+  "sec_scope",
+  "business_owner",
+  "operating_entity",
+  "col_scope",
+  "assigned_unit",
+  "assigned_employee"
+ ],
+ "fields": [
+  {
+   "default": "DSA-RISK-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-RISK-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Application",
+   "options": "DSA Loan Application",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "application.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credit_report",
+   "fieldtype": "Link",
+   "label": "Credit Bureau Report",
+   "options": "DSA Credit Bureau Report"
+  },
+  {
+   "fieldname": "credit_score",
+   "fieldtype": "Int",
+   "label": "Credit Score",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assessed_by",
+   "fieldtype": "Link",
+   "label": "Assessed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "risk_category",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Risk Category",
+   "no_copy": 1,
+   "options": "Low\nMedium\nHigh\nVery High",
+   "read_only": 1
+  },
+  {
+   "fieldname": "eligibility_result",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Eligibility",
+   "no_copy": 1,
+   "options": "Eligible\nConditionally Eligible\nNot Eligible",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_verif",
+   "fieldtype": "Section Break",
+   "label": "Income, Employment and Banking Verification"
+  },
+  {
+   "fieldname": "verified_monthly_income",
+   "fieldtype": "Currency",
+   "label": "Verified Monthly Income",
+   "permlevel": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "income_verified",
+   "fieldtype": "Check",
+   "label": "Income Verified"
+  },
+  {
+   "fieldname": "employment_verified",
+   "fieldtype": "Check",
+   "label": "Employment Verified"
+  },
+  {
+   "fieldname": "avg_bank_balance",
+   "fieldtype": "Currency",
+   "label": "Average Bank Balance (6M)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cheque_bounces_6m",
+   "fieldtype": "Int",
+   "label": "Cheque / ECS Bounces (6M)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "banking_analysis_notes",
+   "fieldtype": "Small Text",
+   "label": "Banking Analysis Notes",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sec_calc",
+   "fieldtype": "Section Break",
+   "label": "Obligations and Ratios (calculated)"
+  },
+  {
+   "fetch_from": "application.requested_amount",
+   "fieldname": "requested_amount",
+   "fieldtype": "Currency",
+   "label": "Requested Amount",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "application.tenure_months",
+   "fieldname": "tenure_months",
+   "fieldtype": "Int",
+   "label": "Tenure (Months)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assumed_interest_rate",
+   "fieldtype": "Percent",
+   "label": "Assumed Interest Rate (%)",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "application.property_value",
+   "fieldname": "property_value",
+   "fieldtype": "Currency",
+   "label": "Property Value",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_c",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "existing_obligations",
+   "fieldtype": "Currency",
+   "label": "Existing Monthly Obligations",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "proposed_emi",
+   "fieldtype": "Currency",
+   "label": "Proposed EMI",
+   "read_only": 1
+  },
+  {
+   "fieldname": "foir",
+   "fieldtype": "Percent",
+   "label": "FOIR (%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ltv",
+   "fieldtype": "Percent",
+   "label": "LTV (%)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "risk_score",
+   "fieldtype": "Int",
+   "label": "Risk Score (0 low - 100 high)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_dec",
+   "fieldtype": "Section Break",
+   "label": "Internal Credit Decision (not a lender sanction)"
+  },
+  {
+   "fieldname": "internal_decision",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Internal Decision",
+   "options": "Approved\nRejected\nRefer Back",
+   "reqd": 1
+  },
+  {
+   "fieldname": "decision_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "mandatory_depends_on": "eval:doc.internal_decision!='Approved'"
+  },
+  {
+   "fieldname": "conditions",
+   "fieldtype": "Small Text",
+   "label": "Approval Conditions"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "DSA Risk Assessment",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_scope",
+   "fieldtype": "Section Break",
+   "label": "Organization Scope"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "no_copy": 1,
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "no_copy": 1,
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "no_copy": 1,
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Risk Assessment",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Verification Executive",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Loan Processing Executive",
+   "write": 1
+  }
+ ],
+ "search_fields": "application, risk_category",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer_name",
+ "track_changes": 1
+}

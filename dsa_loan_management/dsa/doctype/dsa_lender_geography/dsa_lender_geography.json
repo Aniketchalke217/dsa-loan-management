@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "state",
+  "city",
+  "pincode_prefix",
+  "is_serviceable"
+ ],
+ "fields": [
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "State"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "City"
+  },
+  {
+   "fieldname": "pincode_prefix",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Pincode Prefix"
+  },
+  {
+   "default": "1",
+   "description": "Untick to explicitly exclude an area.",
+   "fieldname": "is_serviceable",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Serviceable"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Lender Geography",
+ "owner": "Administrator",
+ "permissions": [],
+ "states": []
+}

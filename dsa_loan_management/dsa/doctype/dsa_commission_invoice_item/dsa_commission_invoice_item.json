@@ -1,0 +1,73 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "commission",
+  "application",
+  "disbursement",
+  "gross_commission",
+  "gst_amount",
+  "line_total"
+ ],
+ "fields": [
+  {
+   "fieldname": "commission",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Commission",
+   "options": "DSA Commission",
+   "reqd": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Application",
+   "options": "DSA Loan Application",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disbursement",
+   "fieldtype": "Link",
+   "in_list_view": 0,
+   "label": "Disbursement",
+   "options": "DSA Loan Disbursement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gross_commission",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Gross Commission",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "GST",
+   "read_only": 1
+  },
+  {
+   "fieldname": "line_total",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Line Total",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Commission Invoice Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "states": []
+}

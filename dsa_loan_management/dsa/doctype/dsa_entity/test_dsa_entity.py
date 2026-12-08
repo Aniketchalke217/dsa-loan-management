@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from dsa_loan_management.tests.compat import DSATestCase as FrappeTestCase
 
 
 class TestDSAEntity(FrappeTestCase):

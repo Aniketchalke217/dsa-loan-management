@@ -5,278 +5,47 @@ app_description = "DSA loan management system "
 app_email = "aniket@gmail.com"
 app_license = "mit"
 
-# Apps
-# ------------------
+required_apps = ["frappe", "erpnext", "crm"]
 
-# required_apps = []
-
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "dsa_loan_management",
-# 		"logo": "/assets/dsa_loan_management/logo.png",
-# 		"title": "DSA",
-# 		"route": "/dsa_loan_management",
-# 		"has_permission": "dsa_loan_management.api.permission.has_app_permission",
-# 	}
-# ]
-
-# The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
-# Manage Dock on a developer-mode site and press Export to App, and it is written to
-# `dsa_loan_management/dock/dsa_loan_management/dsa_loan_management.json` for git to carry. An app that ships none has no
-# rail: its sidebar gets a switcher in the header instead.
-#
-# A companion app, one that extends a host app rather than standing on its own, says so with
-# `mount_on` on that same record, and its entries are appended to the host's rail. Mounting keeps
-# the companion off the apps screen, so it takes precedence over any add_to_apps_screen above.
-
-# Includes in <head>
-# ------------------
-
-# include js, css files in header of desk.html
-# app_include_css = "/assets/dsa_loan_management/css/dsa_loan_management.css"
-# app_include_js = "/assets/dsa_loan_management/js/dsa_loan_management.js"
-
-# include js, css files in header of web template
-# web_include_css = "/assets/dsa_loan_management/css/dsa_loan_management.css"
-# web_include_js = "/assets/dsa_loan_management/js/dsa_loan_management.js"
-
-# include custom scss in every website theme (without file extension ".scss")
-# website_theme_scss = "dsa_loan_management/public/scss/website"
-
-# include js, css files in header of web form
-# webform_include_js = {"doctype": "public/js/doctype.js"}
-# webform_include_css = {"doctype": "public/css/doctype.css"}
-
-# include js in page
-# page_js = {"page" : "public/js/file.js"}
-
-# include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
-# doctype_kanban_js = {"doctype" : "public/js/doctype_kanban.js"}
-# doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
-# doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
-
-# Svg Icons
-# ------------------
-# include app icons in desk
-# app_include_icons = "dsa_loan_management/public/icons.svg"
-
-# Home Pages
-# ----------
-
-# application home page (will override Website Settings)
-# home_page = "login"
-
-# website user home page (by Role)
-# role_home_page = {
-# 	"Role": "home_page"
-# }
-
-# Generators
-# ----------
-
-# automatically create page for each record of this doctype
-# website_generators = ["Web Page"]
-
-# automatically load and sync documents of this doctype from downstream apps
-# importable_doctypes = [doctype_1]
-
-# Jinja
-# ----------
-
-# add methods and filters to jinja environment
-# jinja = {
-# 	"methods": "dsa_loan_management.utils.jinja_methods",
-# 	"filters": "dsa_loan_management.utils.jinja_filters"
-# }
-
-# Installation
-# ------------
-
+# Roles must exist before DocType permissions are synced (original behaviour preserved).
 before_install = "dsa_loan_management.roles.ensure_dsa_roles"
-# after_install = "dsa_loan_management.install.after_install"
-before_migrate = ["dsa_loan_management.roles.ensure_dsa_roles"]
+before_migrate = [
+    "dsa_loan_management.roles.ensure_dsa_roles",
+    "dsa_loan_management.setup.install.ensure_custom_fields",
+]
+after_install = "dsa_loan_management.setup.install.after_install"
+after_migrate = ["dsa_loan_management.setup.install.after_migrate"]
 
-# Uninstallation
-# ------------
+# Client scripts on standard (CRM) doctypes
+doctype_js = {"CRM Deal": "public/js/crm_deal.js"}
 
-# before_uninstall = "dsa_loan_management.uninstall.before_uninstall"
-# after_uninstall = "dsa_loan_management.uninstall.after_uninstall"
+# -- Server-side data isolation (see dsa_loan_management/permissions.py) -------------------------------
+_scoped = [
+	"DSA Loan Application", "DSA Loan Document", "DSA Document Verification", "DSA Credit Bureau Request",
+	"DSA Credit Bureau Report", "DSA Risk Assessment", "DSA Application Bank Link", "DSA Loan Sanction", "DSA Loan Agreement",
+	"DSA Loan Disbursement", "DSA Commission", "DSA Commission Ledger", "DSA Commission Settlement", "DSA Lender Submission Document",
+	"DSA Commission Invoice", "DSA Lender Payout Statement", "DSA Commission Clawback", "DSA Commission Adjustment", "DSA Franchise Settlement", "CRM Lead", "CRM Deal",
+	"Customer", "DSA Team", "DSA Agent", "DSA Entity", "DSA Organizational Unit", "DSA Unit Membership",
+]
+_slug = lambda dt: dt.lower().replace(" ", "_")
+permission_query_conditions = {dt: f"dsa_loan_management.permissions.qc_{_slug(dt)}" for dt in _scoped}
+has_permission = {dt: f"dsa_loan_management.permissions.hp_{_slug(dt)}" for dt in _scoped}
 
-# Integration Setup
-# ------------------
-# To set up dependencies/integrations with other apps
-# Name of the app being installed is passed as an argument
+doc_events = {
+	"CRM Lead": {"before_validate": "dsa_loan_management.events.stamp_lead_or_deal", "validate": "dsa_loan_management.events.validate_lead"},
+	"CRM Deal": {"before_validate": "dsa_loan_management.events.stamp_lead_or_deal", "validate": "dsa_loan_management.events.validate_deal"},
+	"Customer": {"validate": "dsa_loan_management.customers.customer_validate", "after_insert": "dsa_loan_management.customers.customer_after_save",
+				 "on_update": "dsa_loan_management.customers.customer_after_save", "on_trash": "dsa_loan_management.customers.customer_on_trash"},
+	"Contact": {"after_insert": "dsa_loan_management.customers.contact_after_save", "on_update": "dsa_loan_management.customers.contact_after_save"},
+	"Sales Invoice": {"before_cancel": "dsa_loan_management.events.guard_dsa_voucher_cancel",
+					  "on_submit": "dsa_loan_management.events.sales_invoice_on_submit", "on_trash": "dsa_loan_management.events.sales_invoice_on_trash"},
+	"Purchase Invoice": {"before_cancel": "dsa_loan_management.events.guard_dsa_voucher_cancel"},
+	"Payment Entry": {"before_cancel": "dsa_loan_management.events.guard_dsa_voucher_cancel"},
+	"Journal Entry": {"before_cancel": "dsa_loan_management.events.guard_dsa_voucher_cancel"},
+}
 
-# before_app_install = "dsa_loan_management.utils.before_app_install"
-# after_app_install = "dsa_loan_management.utils.after_app_install"
+scheduler_events = {"daily": ["dsa_loan_management.tasks.daily"]}
 
-# Integration Cleanup
-# -------------------
-# To clean up dependencies/integrations with other apps
-# Name of the app being uninstalled is passed as an argument
-
-# before_app_uninstall = "dsa_loan_management.utils.before_app_uninstall"
-# after_app_uninstall = "dsa_loan_management.utils.after_app_uninstall"
-
-# Build
-# ------------------
-# To hook into the build process
-
-# after_build = "dsa_loan_management.build.after_build"
-
-# To hook into the build process of other apps
-# The list of apps being built is passed as an argument
-
-# after_app_build = "dsa_loan_management.build.after_app_build"
-
-# Desk Notifications
-# ------------------
-# See frappe.core.notifications.get_notification_config
-
-# notification_config = "dsa_loan_management.notifications.get_notification_config"
-
-# Awesome Bar
-# -----------
-# Extra search results: list of dicts with label, description, route, index.
-# route: ["List", "ToDo"], "/desk/docs/some/page", or "https://example.com"
-# awesomebar_search = ["dsa_loan_management.search.awesomebar_results"]
-
-# Permissions
-# -----------
-# Permissions evaluated in scripted ways
-
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
-
-# Document Events
-# ---------------
-# Hook on document methods and events
-
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
-
-# Scheduled Tasks
-# ---------------
-
-# scheduler_events = {
-# 	"all": [
-# 		"dsa_loan_management.tasks.all"
-# 	],
-# 	"daily": [
-# 		"dsa_loan_management.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"dsa_loan_management.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"dsa_loan_management.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"dsa_loan_management.tasks.monthly"
-# 	],
-# }
-
-# Testing
-# -------
-
-# before_tests = "dsa_loan_management.install.before_tests"
-
-# Extend DocType Class
-# ------------------------------
-#
-# Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "dsa_loan_management.custom.task.CustomTaskMixin"
-# }
-
-# Overriding Methods
-# ------------------------------
-#
-# override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "dsa_loan_management.event.get_events"
-# }
-#
-# each overriding function accepts a `data` argument;
-# generated from the base implementation of the doctype dashboard,
-# along with any modifications made in other Frappe apps
-# override_doctype_dashboards = {
-# 	"Task": "dsa_loan_management.task.get_dashboard_data"
-# }
-
-# exempt linked doctypes from being automatically cancelled
-#
-# auto_cancel_exempted_doctypes = ["Auto Repeat"]
-
-# Ignore links to specified DocTypes when deleting documents
-# -----------------------------------------------------------
-
-# ignore_links_on_delete = ["Communication", "ToDo"]
-
-# Request Events
-# ----------------
-# before_request = ["dsa_loan_management.utils.before_request"]
-# after_request = ["dsa_loan_management.utils.after_request"]
-
-# Job Events
-# ----------
-# before_job = ["dsa_loan_management.utils.before_job"]
-# after_job = ["dsa_loan_management.utils.after_job"]
-
-# User Data Protection
-# --------------------
-
-# user_data_fields = [
-# 	{
-# 		"doctype": "{doctype_1}",
-# 		"filter_by": "{filter_by}",
-# 		"redact_fields": ["{field_1}", "{field_2}"],
-# 		"partial": 1,
-# 	},
-# 	{
-# 		"doctype": "{doctype_2}",
-# 		"filter_by": "{filter_by}",
-# 		"partial": 1,
-# 	},
-# 	{
-# 		"doctype": "{doctype_3}",
-# 		"strict": False,
-# 	},
-# 	{
-# 		"doctype": "{doctype_4}"
-# 	}
-# ]
-
-# Authentication and authorization
-# --------------------------------
-
-# auth_hooks = [
-# 	"dsa_loan_management.auth.validate"
-# ]
-
-# on_social_login = "dsa_loan_management.auth.on_social_login"
-
-# Automatically update python controller files with type annotations for this app.
-# export_python_type_annotations = True
-
-# default_log_clearing_doctypes = {
-# 	"Logging DocType Name": 30  # days to retain logs
-# }
-
-# Translation
-# ------------
-# List of apps whose translatable strings should be excluded from this app's translations.
-# ignore_translatable_strings_from = []
-
+# Extension points (empty by default; other apps register providers here)
+# dsa_credit_bureau_providers = {"my_cibil": "my_app.cibil.MyCibilProvider"}
+# dsa_lender_providers = {"hdfc_api": "my_app.hdfc.HdfcProvider"}

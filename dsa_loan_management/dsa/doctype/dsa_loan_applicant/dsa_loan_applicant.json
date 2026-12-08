@@ -1,0 +1,175 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "party_role",
+  "full_name",
+  "relationship",
+  "customer",
+  "mobile_no",
+  "email_id",
+  "date_of_birth",
+  "sec_kyc",
+  "pan_number",
+  "aadhaar_last4",
+  "employment_type",
+  "employer_name",
+  "employment_years",
+  "monthly_income",
+  "existing_monthly_emi",
+  "sec_addr",
+  "residential_address",
+  "city",
+  "state",
+  "pincode"
+ ],
+ "fields": [
+  {
+   "fieldname": "party_role",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Role",
+   "options": "Applicant\nCo-Applicant\nGuarantor",
+   "reqd": 1
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Full Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "relationship",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Relationship to Applicant"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 0,
+   "label": "ERPNext Customer",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "mobile_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Mobile No",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "email_id",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "in_list_view": 0,
+   "label": "Date of Birth"
+  },
+  {
+   "fieldname": "sec_kyc",
+   "fieldtype": "Section Break",
+   "in_list_view": 0,
+   "label": "KYC and Income (restricted)"
+  },
+  {
+   "fieldname": "pan_number",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "PAN",
+   "length": 10,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "aadhaar_last4",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Aadhaar (last 4 digits only)",
+   "length": 4,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "employment_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Employment Type",
+   "options": "Salaried\nSelf Employed Professional\nSelf Employed Business\nRetired\nOther"
+  },
+  {
+   "fieldname": "employer_name",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Employer / Business Name"
+  },
+  {
+   "fieldname": "employment_years",
+   "fieldtype": "Float",
+   "in_list_view": 0,
+   "label": "Years in Current Employment"
+  },
+  {
+   "fieldname": "monthly_income",
+   "fieldtype": "Currency",
+   "in_list_view": 0,
+   "label": "Monthly Income",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "existing_monthly_emi",
+   "fieldtype": "Currency",
+   "in_list_view": 0,
+   "label": "Existing Monthly EMI",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sec_addr",
+   "fieldtype": "Section Break",
+   "in_list_view": 0,
+   "label": "Address"
+  },
+  {
+   "fieldname": "residential_address",
+   "fieldtype": "Small Text",
+   "in_list_view": 0,
+   "label": "Residential Address"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "City"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "State"
+  },
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Pincode"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Loan Applicant",
+ "owner": "Administrator",
+ "permissions": [],
+ "states": []
+}

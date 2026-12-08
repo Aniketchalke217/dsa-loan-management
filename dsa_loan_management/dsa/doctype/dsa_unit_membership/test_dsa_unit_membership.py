@@ -2,7 +2,7 @@ from uuid import uuid4
 
 import frappe
 from erpnext.setup.doctype.employee.test_employee import make_employee
-from frappe.tests.utils import FrappeTestCase
+from dsa_loan_management.tests.compat import DSATestCase as FrappeTestCase
 
 
 class TestDSAUnitMembership(FrappeTestCase):

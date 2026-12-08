@@ -12,6 +12,19 @@ MEMBERSHIP_ROLES = (
 	"Document Executive",
 	"Loan Processing Executive",
 	"Other",
+	"Franchise Owner",
+	"Franchise Manager",
+	"Branch Manager",
+	"Sales Manager",
+	"Telecaller",
+	"Verification Executive",
+	"Credit Manager",
+	"Credit Analyst",
+	"Relationship Manager",
+	"Legal Executive",
+	"Technical Executive",
+	"Accounts Executive",
+	"Agent",
 )
 
 

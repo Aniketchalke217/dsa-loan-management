@@ -1,40 +1,25 @@
-### DSA
+# DSA Loan Management
 
-DSA loan management system 
+Frappe v16 app for a loan Direct Selling Agent (DSA) business: multi-entity / franchise organisation, CRM-driven lead-to-loan processing, credit & risk, **independent multi-lender submissions**, sanction → agreement → tranche disbursement, configurable commissions, and ERPNext-based accounting.
 
-### Installation
+**Requires** Frappe v16, ERPNext v16, Frappe CRM v16, Python >= 3.14 (unchanged from the original project).
 
-You can install this app using the [bench](https://github.com/frappe/bench) CLI:
+> **Status: not production-ready.** The code is statically validated and its pure business logic is unit-tested, but **nothing has been executed on a live Frappe/ERPNext/CRM site yet**. Read `docs/KNOWN_ISSUES.md` and run the runtime test suites (`docs/TESTING.md`) on a disposable site before any real use.
 
-```bash
-cd $PATH_TO_YOUR_BENCH
-bench get-app $URL_OF_THIS_REPO --branch develop
-bench install-app dsa_loan_management
-```
+## Documents
+| File | Purpose |
+|---|---|
+| `docs/INSTALL_AND_MIGRATE.md` | fresh install, upgrade, verification, backup/restore |
+| `docs/ARCHITECTURE.md` | model, multi-lender design, accounting boundaries |
+| `docs/ROLES_PERMISSIONS.md` | roles, data reach, sensitive fields |
+| `docs/WORKFLOWS.md` | lifecycle, aggregation policy, commission & settlement flows |
+| `docs/INTEGRATIONS.md` | CRM, ERPNext, bureau & lender provider interfaces |
+| `docs/TESTING.md` | what ran, what did not, commands |
+| `docs/IMPLEMENTATION_REPORT.md` | requirement-by-requirement status |
+| `docs/CHANGE_REPORT.md` | what changed in this correction pass |
+| `docs/KNOWN_ISSUES.md` | limitations, external dependencies, open policy questions |
 
-### Contributing
+## Developer tools
+`python scripts/validate_app.py` (static cross-checks), `python scripts/generate_doctypes.py` (regenerates new DocType JSON), `python -m unittest dsa_loan_management.tests.test_finance dsa_loan_management.tests.test_logic_v2` (pure logic).
 
-This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
-
-```bash
-cd apps/dsa_loan_management
-pre-commit install
-```
-
-Pre-commit is configured to use the following tools for checking and formatting your code:
-
-- ruff
-- eslint
-- prettier
-- pyupgrade
-### CI
-
-This app can use GitHub Actions for CI. The following workflows are configured:
-
-- CI: Installs this app and runs unit tests on every push to `develop` branch.
-- Linters: Runs [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) and [pip-audit](https://pypi.org/project/pip-audit/) on every pull request.
-
-
-### License
-
-mit
+License: MIT

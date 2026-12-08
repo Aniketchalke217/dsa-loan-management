@@ -1,0 +1,481 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "disbursement",
+  "application",
+  "bank_link",
+  "lender",
+  "loan_product",
+  "status",
+  "sec_calc",
+  "rule",
+  "calculation_type",
+  "rule_value",
+  "commission_basis",
+  "slab_snapshot",
+  "rule_snapshot",
+  "calculation_date",
+  "disbursed_amount",
+  "gross_commission",
+  "gst_applicable",
+  "gst_rate",
+  "gst_amount",
+  "col_t",
+  "invoice_total",
+  "tds_amount",
+  "adjustment_amount",
+  "received_amount",
+  "tds_deducted",
+  "outstanding_amount",
+  "sec_org",
+  "business_owner",
+  "operating_entity",
+  "commission_receiver_entity",
+  "commission_receiver_type",
+  "commission_receiver",
+  "col_o",
+  "commission_arrangement",
+  "assigned_unit",
+  "assigned_employee",
+  "sec_acc",
+  "company",
+  "commission_invoice",
+  "sales_invoice",
+  "invoice_date",
+  "sec_sh",
+  "shares",
+  "franchise_share_total",
+  "employee_share_total",
+  "agent_share_total",
+  "dsa_override_total",
+  "dsa_retained_amount"
+ ],
+ "fields": [
+  {
+   "default": "DSA-COM-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-COM-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "disbursement",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Disbursement",
+   "options": "DSA Loan Disbursement",
+   "reqd": 1,
+   "search_index": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "application",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Application",
+   "options": "DSA Loan Application",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "bank_link",
+   "fieldtype": "Link",
+   "label": "Lender Submission",
+   "options": "DSA Application Bank Link",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lender",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Lender",
+   "options": "DSA Lender",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "loan_product",
+   "fieldtype": "Link",
+   "label": "Loan Product",
+   "options": "DSA Loan Product",
+   "read_only": 1
+  },
+  {
+   "default": "Accrued",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Accrued\nInvoiced\nPartially Received\nReceived\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_calc",
+   "fieldtype": "Section Break",
+   "label": "Calculation (from configured rule)"
+  },
+  {
+   "fieldname": "rule",
+   "fieldtype": "Link",
+   "label": "Rule",
+   "options": "DSA Commission Rule",
+   "read_only": 1
+  },
+  {
+   "fieldname": "calculation_type",
+   "fieldtype": "Data",
+   "label": "Calculation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rule_value",
+   "fieldtype": "Float",
+   "label": "Rule Value",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commission_basis",
+   "fieldtype": "Data",
+   "label": "Commission Basis",
+   "read_only": 1
+  },
+  {
+   "fieldname": "slab_snapshot",
+   "fieldtype": "Data",
+   "label": "Selected Slab (snapshot)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rule_snapshot",
+   "fieldtype": "Code",
+   "label": "Rule Snapshot (immutable JSON)",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "calculation_date",
+   "fieldtype": "Date",
+   "label": "Calculation Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disbursed_amount",
+   "fieldtype": "Currency",
+   "label": "Disbursed Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gross_commission",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Gross Commission",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_applicable",
+   "fieldtype": "Check",
+   "label": "GST Applicable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_rate",
+   "fieldtype": "Percent",
+   "label": "GST Rate (%) (snapshot)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_amount",
+   "fieldtype": "Currency",
+   "label": "GST",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_t",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invoice_total",
+   "fieldtype": "Currency",
+   "label": "Invoice Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tds_amount",
+   "fieldtype": "Currency",
+   "label": "Expected TDS by Payer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "adjustment_amount",
+   "fieldtype": "Currency",
+   "label": "Adjustments (signed)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Received (cash)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tds_deducted",
+   "fieldtype": "Currency",
+   "label": "TDS Deducted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Outstanding Receivable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_org",
+   "fieldtype": "Section Break",
+   "label": "Ownership"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "commission_receiver_entity",
+   "fieldtype": "Link",
+   "label": "Commission Receiver Entity",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "commission_receiver_type",
+   "fieldtype": "Link",
+   "label": "Receiver Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commission_receiver",
+   "fieldtype": "Dynamic Link",
+   "label": "Receiver",
+   "options": "commission_receiver_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_o",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "commission_arrangement",
+   "fieldtype": "Select",
+   "label": "Arrangement",
+   "options": "Centralized\nDirect",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "label": "Assigned Unit",
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "label": "Assigned Employee",
+   "options": "Employee",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_acc",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Accounting"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commission_invoice",
+   "fieldtype": "Link",
+   "label": "Commission Invoice Batch",
+   "no_copy": 1,
+   "options": "DSA Commission Invoice",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sales Invoice",
+   "no_copy": 1,
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoice_date",
+   "fieldtype": "Date",
+   "label": "Invoice Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_sh",
+   "fieldtype": "Section Break",
+   "label": "Commission Sharing"
+  },
+  {
+   "fieldname": "shares",
+   "fieldtype": "Table",
+   "label": "Shares",
+   "options": "DSA Commission Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "franchise_share_total",
+   "fieldtype": "Currency",
+   "label": "Franchise Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "employee_share_total",
+   "fieldtype": "Currency",
+   "label": "Employee Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "agent_share_total",
+   "fieldtype": "Currency",
+   "label": "Agent Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dsa_override_total",
+   "fieldtype": "Currency",
+   "label": "DSA Override Share",
+   "read_only": 1
+  },
+  {
+   "fieldname": "dsa_retained_amount",
+   "fieldtype": "Currency",
+   "label": "Retained by Receiver",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Commission",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "read": 1,
+   "role": "Sales Executive"
+  },
+  {
+   "read": 1,
+   "role": "Relationship Manager"
+  },
+  {
+   "read": 1,
+   "role": "DSA Agent"
+  }
+ ],
+ "search_fields": "application, lender, sales_invoice",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "application",
+ "track_changes": 1
+}

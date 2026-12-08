@@ -12,6 +12,11 @@
   "entity",
   "parent_unit",
   "unit_type",
+  "business_model",
+  "business_owner",
+  "operating_entity",
+  "commission_arrangement",
+  "branch_manager",
   "status",
   "address",
   "city",
@@ -110,11 +115,46 @@
    "fieldtype": "Data",
    "label": "Email",
    "options": "Email"
+  },
+  {
+   "fieldname": "business_model",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Business Model",
+   "options": "\nDSA Owned & DSA Operated\nDSA Owned & Franchise Operated\nFranchise Owned & Franchise Operated"
+  },
+  {
+   "description": "Defaults to DSA Entity when blank.",
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "options": "DSA Entity",
+   "search_index": 1
+  },
+  {
+   "description": "Defaults to DSA Entity when blank.",
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "options": "DSA Entity",
+   "search_index": 1
+  },
+  {
+   "fieldname": "commission_arrangement",
+   "fieldtype": "Select",
+   "label": "Commission Arrangement",
+   "options": "\nCentralized\nDirect"
+  },
+  {
+   "fieldname": "branch_manager",
+   "fieldtype": "Link",
+   "label": "Manager",
+   "options": "Employee"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Organizational Unit",
@@ -141,6 +181,88 @@
   {
    "read": 1,
    "role": "DSA Staff"
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "read": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "read": 1,
+   "role": "Sales Executive"
+  },
+  {
+   "read": 1,
+   "role": "Telecaller"
+  },
+  {
+   "read": 1,
+   "role": "DSA Agent"
+  },
+  {
+   "read": 1,
+   "role": "Document Executive"
+  },
+  {
+   "read": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "read": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "read": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "read": 1,
+   "role": "Loan Processing Executive"
+  },
+  {
+   "read": 1,
+   "role": "Relationship Manager"
+  },
+  {
+   "read": 1,
+   "role": "Legal Executive"
+  },
+  {
+   "read": 1,
+   "role": "Technical Executive"
+  },
+  {
+   "read": 1,
+   "role": "Accounts Executive"
   }
  ],
  "search_fields": "unit_name, entity, parent_unit",

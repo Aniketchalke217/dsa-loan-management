@@ -59,7 +59,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Membership Role",
-   "options": "Owner\nAdmin\nManager\nSales Executive\nDocument Executive\nLoan Processing Executive\nOther"
+   "options": "Owner\nAdmin\nManager\nSales Executive\nDocument Executive\nLoan Processing Executive\nOther\nFranchise Owner\nFranchise Manager\nBranch Manager\nSales Manager\nTelecaller\nVerification Executive\nCredit Manager\nCredit Analyst\nRelationship Manager\nLegal Executive\nTechnical Executive\nAccounts Executive\nAgent"
   },
   {
    "default": "0",
@@ -96,7 +96,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Unit Membership",
@@ -124,6 +124,88 @@
   {
    "read": 1,
    "role": "DSA Staff"
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Branch Manager"
+  },
+  {
+   "read": 1,
+   "role": "Franchise Owner"
+  },
+  {
+   "read": 1,
+   "role": "Franchise Manager"
+  },
+  {
+   "read": 1,
+   "role": "Sales Manager"
+  },
+  {
+   "read": 1,
+   "role": "Sales Executive"
+  },
+  {
+   "read": 1,
+   "role": "Telecaller"
+  },
+  {
+   "read": 1,
+   "role": "DSA Agent"
+  },
+  {
+   "read": 1,
+   "role": "Document Executive"
+  },
+  {
+   "read": 1,
+   "role": "Verification Executive"
+  },
+  {
+   "read": 1,
+   "role": "Credit Manager"
+  },
+  {
+   "read": 1,
+   "role": "Credit Analyst"
+  },
+  {
+   "read": 1,
+   "role": "Loan Processing Executive"
+  },
+  {
+   "read": 1,
+   "role": "Relationship Manager"
+  },
+  {
+   "read": 1,
+   "role": "Legal Executive"
+  },
+  {
+   "read": 1,
+   "role": "Technical Executive"
+  },
+  {
+   "read": 1,
+   "role": "Accounts Executive"
   }
  ],
  "search_fields": "employee, entity, organizational_unit, membership_role",

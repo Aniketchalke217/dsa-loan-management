@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employment_type",
+  "min_monthly_income",
+  "min_age",
+  "max_age",
+  "min_credit_score",
+  "max_foir",
+  "max_ltv",
+  "min_employment_years",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "Any",
+   "fieldname": "employment_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Employment Type",
+   "options": "Any\nSalaried\nSelf Employed Professional\nSelf Employed Business\nRetired\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "min_monthly_income",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Min Monthly Income"
+  },
+  {
+   "fieldname": "min_age",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Min Age"
+  },
+  {
+   "fieldname": "max_age",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Max Age"
+  },
+  {
+   "fieldname": "min_credit_score",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Min Credit Score"
+  },
+  {
+   "fieldname": "max_foir",
+   "fieldtype": "Percent",
+   "in_list_view": 0,
+   "label": "Max FOIR (%)"
+  },
+  {
+   "fieldname": "max_ltv",
+   "fieldtype": "Percent",
+   "in_list_view": 0,
+   "label": "Max LTV (%)"
+  },
+  {
+   "fieldname": "min_employment_years",
+   "fieldtype": "Float",
+   "in_list_view": 0,
+   "label": "Min Employment Years"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Data",
+   "in_list_view": 0,
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Loan Product Eligibility",
+ "owner": "Administrator",
+ "permissions": [],
+ "states": []
+}

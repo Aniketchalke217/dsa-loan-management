@@ -1,0 +1,244 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "commission",
+  "lender",
+  "lender_reference",
+  "clawback_date",
+  "reason",
+  "evidence",
+  "status",
+  "sec_l",
+  "lender_clawback_amount",
+  "credit_note",
+  "sec_f",
+  "franchise_share_row",
+  "franchise_recovery_amount",
+  "franchise_settlement",
+  "sec_a",
+  "approved_by",
+  "approved_on",
+  "approval_remarks",
+  "business_owner",
+  "operating_entity"
+ ],
+ "fields": [
+  {
+   "default": "DSA-CLB-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-CLB-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "commission",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Original Commission Calculation",
+   "options": "DSA Commission",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "commission.lender",
+   "fieldname": "lender",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Lender",
+   "options": "DSA Lender",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lender_reference",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Lender Clawback Reference",
+   "reqd": 1
+  },
+  {
+   "fieldname": "clawback_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Attach",
+   "label": "Evidence (private)"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nPending Approval\nApproved\nRejected\nApplied\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_l",
+   "fieldtype": "Section Break",
+   "label": "Lender Side"
+  },
+  {
+   "fieldname": "lender_clawback_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Lender Clawback Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "credit_note",
+   "fieldtype": "Link",
+   "label": "ERPNext Credit Note",
+   "no_copy": 1,
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_f",
+   "fieldtype": "Section Break",
+   "label": "Franchise Recovery (separately determined; not assumed equal)"
+  },
+  {
+   "fieldname": "franchise_share_row",
+   "fieldtype": "Data",
+   "label": "Franchise Share Row"
+  },
+  {
+   "fieldname": "franchise_recovery_amount",
+   "fieldtype": "Currency",
+   "label": "Franchise Recovery Amount"
+  },
+  {
+   "fieldname": "franchise_settlement",
+   "fieldtype": "Link",
+   "label": "Applied In Franchise Settlement",
+   "no_copy": 1,
+   "options": "DSA Franchise Settlement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_a",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "approval_remarks",
+   "fieldtype": "Small Text",
+   "label": "Approval Remarks"
+  },
+  {
+   "fetch_from": "commission.business_owner",
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "commission.operating_entity",
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Commission Clawback",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager"
+  }
+ ],
+ "search_fields": "commission, lender, lender_reference",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "commission",
+ "track_changes": 1
+}

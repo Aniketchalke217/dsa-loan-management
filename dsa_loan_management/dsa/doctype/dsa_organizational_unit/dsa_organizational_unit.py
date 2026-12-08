@@ -17,6 +17,7 @@ class DSAOrganizationalUnit(Document):
 		self.validate_unit_type()
 		self.validate_entity()
 		self.validate_entity_is_unchanged()
+		self.validate_business_model()
 		self.validate_parent()
 		self.validate_duplicate_name()
 		self.validate_contact()
@@ -67,6 +68,29 @@ class DSAOrganizationalUnit(Document):
 				_("The DSA Entity cannot be changed after the organizational unit is created."),
 				frappe.ValidationError,
 			)
+
+	def validate_business_model(self):
+		"""Business model rules (only enforced when owner / operator are set explicitly)."""
+		owner = self.business_owner or self.entity
+		operator = self.operating_entity or self.entity
+		types = {e: frappe.db.get_value("DSA Entity", e, "entity_type") for e in {owner, operator} if e}
+		if not self.business_owner and not self.operating_entity:
+			return
+		o, p = types.get(owner), types.get(operator)
+		if o == "DSA" and p == "DSA":
+			model = "DSA Owned & DSA Operated"
+		elif o == "DSA" and p == "Franchise":
+			model = "DSA Owned & Franchise Operated"
+		elif o == "Franchise" and p == "Franchise" and owner == operator:
+			model = "Franchise Owned & Franchise Operated"
+		else:
+			frappe.throw(_("Invalid combination of Business Owner and Operating Entity."), frappe.ValidationError)
+		if self.business_model and self.business_model != model:
+			frappe.throw(_("Business Model {0} does not match the owner/operator ({1}).").format(self.business_model, model),
+						 frappe.ValidationError)
+		self.business_model = model
+		if self.entity not in (owner, operator):
+			frappe.throw(_("The unit's DSA Entity must be its business owner or operating entity."), frappe.ValidationError)
 
 	def validate_parent(self):
 		if self.unit_type == "Head Office":

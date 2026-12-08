@@ -1,0 +1,731 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "status",
+  "customer",
+  "customer_name",
+  "col_main",
+  "loan_product",
+  "loan_type",
+  "requested_amount",
+  "tenure_months",
+  "sec_crm",
+  "crm_lead",
+  "crm_deal",
+  "lead_source",
+  "sec_prop",
+  "purpose",
+  "property_value",
+  "col_prop",
+  "property_city",
+  "property_state",
+  "property_pincode",
+  "sec_parties",
+  "applicants",
+  "co_applicants",
+  "guarantors",
+  "sec_origin",
+  "dsa_origin_business_owner",
+  "dsa_origin_operating_entity",
+  "dsa_lead_generating_entity",
+  "col_origin",
+  "dsa_lead_generating_employee",
+  "dsa_origin_unit",
+  "dsa_origin_franchise",
+  "dsa_origin_agent",
+  "sec_current",
+  "business_owner",
+  "operating_entity",
+  "customer_relationship_owner",
+  "col_cur",
+  "assigned_unit",
+  "assigned_employee",
+  "assigned_team",
+  "dsa_agent",
+  "sec_fin",
+  "commission_receiver_type",
+  "commission_receiver",
+  "commission_arrangement",
+  "financial_responsibility",
+  "sec_appr",
+  "internal_approval_status",
+  "internal_approver",
+  "internal_approval_date",
+  "col_appr",
+  "internal_decision_reason",
+  "rejection_reason",
+  "sec_sum",
+  "pending_mandatory_documents",
+  "lender_submission_count",
+  "lender_summary",
+  "sanctioned_amount",
+  "disbursed_amount",
+  "sec_hist",
+  "status_log"
+ ],
+ "fields": [
+  {
+   "default": "DSA-APP-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-APP-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nDocument Collection\nDocument Verification\nCredit Verification\nRisk Assessment\nInternally Approved\nInternally Rejected\nLender Submission\nSanctioned\nAgreement Processing\nReady for Disbursement\nPartially Disbursed\nDisbursed\nClosed\nRejected\nOn Hold\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "customer.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Customer Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "loan_product",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan Product",
+   "options": "DSA Loan Product",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "loan_product.loan_type",
+   "fieldname": "loan_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Loan Type",
+   "options": "DSA Loan Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "requested_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Requested Amount",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tenure_months",
+   "fieldtype": "Int",
+   "label": "Tenure (Months)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_crm",
+   "fieldtype": "Section Break",
+   "label": "CRM Links"
+  },
+  {
+   "fieldname": "crm_lead",
+   "fieldtype": "Link",
+   "label": "CRM Lead",
+   "options": "CRM Lead",
+   "search_index": 1
+  },
+  {
+   "fieldname": "crm_deal",
+   "fieldtype": "Link",
+   "label": "CRM Deal",
+   "options": "CRM Deal",
+   "search_index": 1
+  },
+  {
+   "fieldname": "lead_source",
+   "fieldtype": "Link",
+   "label": "Lead Source",
+   "options": "CRM Lead Source",
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "sec_prop",
+   "fieldtype": "Section Break",
+   "label": "Purpose and Property"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Data",
+   "label": "Purpose"
+  },
+  {
+   "fieldname": "property_value",
+   "fieldtype": "Currency",
+   "label": "Property Value"
+  },
+  {
+   "fieldname": "col_prop",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "property_city",
+   "fieldtype": "Data",
+   "label": "Property City"
+  },
+  {
+   "fieldname": "property_state",
+   "fieldtype": "Data",
+   "label": "Property State"
+  },
+  {
+   "fieldname": "property_pincode",
+   "fieldtype": "Data",
+   "label": "Property Pincode"
+  },
+  {
+   "fieldname": "sec_parties",
+   "fieldtype": "Section Break",
+   "label": "Applicant, Co-Applicants and Guarantors"
+  },
+  {
+   "fieldname": "applicants",
+   "fieldtype": "Table",
+   "label": "Applicant",
+   "options": "DSA Loan Applicant"
+  },
+  {
+   "fieldname": "co_applicants",
+   "fieldtype": "Table",
+   "label": "Co-Applicants",
+   "options": "DSA Loan Applicant"
+  },
+  {
+   "fieldname": "guarantors",
+   "fieldtype": "Table",
+   "label": "Guarantors",
+   "options": "DSA Loan Applicant"
+  },
+  {
+   "fieldname": "sec_origin",
+   "fieldtype": "Section Break",
+   "label": "Original Source Attribution (immutable)"
+  },
+  {
+   "fieldname": "dsa_origin_business_owner",
+   "fieldtype": "Link",
+   "label": "Origin Business Owner",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "dsa_origin_operating_entity",
+   "fieldtype": "Link",
+   "label": "Origin Operating Entity",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "dsa_lead_generating_entity",
+   "fieldtype": "Link",
+   "label": "Lead Generating Entity",
+   "options": "DSA Entity",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "col_origin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dsa_lead_generating_employee",
+   "fieldtype": "Link",
+   "label": "Lead Generating Employee",
+   "options": "Employee",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "dsa_origin_unit",
+   "fieldtype": "Link",
+   "label": "Origin Branch / Unit",
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "dsa_origin_franchise",
+   "fieldtype": "Link",
+   "label": "Origin Franchise",
+   "options": "DSA Organizational Unit",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "dsa_origin_agent",
+   "fieldtype": "Link",
+   "label": "Origin Agent",
+   "options": "DSA Agent",
+   "read_only": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "sec_current",
+   "fieldtype": "Section Break",
+   "label": "Current Ownership and Assignment (may be reassigned)"
+  },
+  {
+   "fieldname": "business_owner",
+   "fieldtype": "Link",
+   "label": "Business Owner",
+   "options": "DSA Entity",
+   "search_index": 1
+  },
+  {
+   "fieldname": "operating_entity",
+   "fieldtype": "Link",
+   "label": "Operating Entity",
+   "options": "DSA Entity",
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer_relationship_owner",
+   "fieldtype": "Link",
+   "label": "Customer Relationship Owner",
+   "options": "DSA Entity",
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_cur",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "assigned_unit",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Assigned Unit",
+   "options": "DSA Organizational Unit",
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_employee",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Assigned Employee",
+   "options": "Employee",
+   "search_index": 1
+  },
+  {
+   "fieldname": "assigned_team",
+   "fieldtype": "Link",
+   "label": "Assigned Team",
+   "options": "DSA Team"
+  },
+  {
+   "fieldname": "dsa_agent",
+   "fieldtype": "Link",
+   "label": "DSA Agent",
+   "options": "DSA Agent",
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_fin",
+   "fieldtype": "Section Break",
+   "label": "Commission and Financial Responsibility"
+  },
+  {
+   "fieldname": "commission_receiver_type",
+   "fieldtype": "Link",
+   "label": "Commission Receiver Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "commission_receiver",
+   "fieldtype": "Dynamic Link",
+   "label": "Commission Receiver",
+   "options": "commission_receiver_type"
+  },
+  {
+   "default": "Centralized",
+   "fieldname": "commission_arrangement",
+   "fieldtype": "Select",
+   "label": "Commission Arrangement",
+   "options": "Centralized\nDirect"
+  },
+  {
+   "default": "DSA",
+   "fieldname": "financial_responsibility",
+   "fieldtype": "Select",
+   "label": "Financial Responsibility",
+   "options": "DSA\nFranchise\nShared"
+  },
+  {
+   "fieldname": "sec_appr",
+   "fieldtype": "Section Break",
+   "label": "Internal DSA Approval (separate from lender sanction)"
+  },
+  {
+   "default": "Not",
+   "fieldname": "internal_approval_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Internal Approval",
+   "no_copy": 1,
+   "options": "Not Started\nPending\nApproved\nRejected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "internal_approver",
+   "fieldtype": "Link",
+   "label": "Internal Approver",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "internal_approval_date",
+   "fieldtype": "Datetime",
+   "label": "Approval Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_appr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "internal_decision_reason",
+   "fieldtype": "Small Text",
+   "label": "Decision Reason",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection / Cancellation Reason",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_sum",
+   "fieldtype": "Section Break",
+   "label": "Progress Summary"
+  },
+  {
+   "fieldname": "pending_mandatory_documents",
+   "fieldtype": "Int",
+   "label": "Pending Mandatory Documents",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lender_submission_count",
+   "fieldtype": "Int",
+   "label": "Lender Submissions",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lender_summary",
+   "fieldtype": "Small Text",
+   "label": "Lender Outcomes (derived)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sanctioned_amount",
+   "fieldtype": "Currency",
+   "label": "Accepted Sanctioned Amount (all lenders)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "disbursed_amount",
+   "fieldtype": "Currency",
+   "label": "Disbursed Amount (all lenders)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_hist",
+   "fieldtype": "Section Break",
+   "label": "Status History"
+  },
+  {
+   "fieldname": "status_log",
+   "fieldtype": "Table",
+   "label": "Status History",
+   "options": "DSA Application Status Log",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Loan Application",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Branch Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Franchise Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Executive",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Relationship Manager",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Document Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Verification Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Processing Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Legal Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Technical Executive",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "DSA Agent"
+  },
+  {
+   "read": 1,
+   "role": "Telecaller"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Branch Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Franchise Owner",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Franchise Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Sales Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Sales Executive",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Relationship Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Document Executive",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Verification Executive",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Loan Processing Executive",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Credit Analyst",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Legal Executive"
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Technical Executive"
+  }
+ ],
+ "search_fields": "customer_name, status, crm_deal",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer_name",
+ "track_changes": 1
+}

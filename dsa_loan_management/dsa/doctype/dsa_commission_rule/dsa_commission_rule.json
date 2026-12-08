@@ -1,0 +1,290 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "rule_name",
+  "rule_type",
+  "is_active",
+  "priority",
+  "sec_match",
+  "lender",
+  "loan_product",
+  "lender_loan_product",
+  "col_m",
+  "business_model",
+  "commission_arrangement",
+  "valid_from",
+  "valid_to",
+  "sec_calc",
+  "calculation_type",
+  "value",
+  "calculation_base",
+  "col_c",
+  "min_commission",
+  "max_commission",
+  "sec_slab",
+  "slabs",
+  "sec_ben",
+  "employee_basis",
+  "fixed_employee",
+  "sec_tax",
+  "gst_applicable",
+  "tds_applicable",
+  "tds_percent",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "DSA-RULE-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DSA-RULE-.YYYY.-",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "rule_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Rule Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rule_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Rule Type",
+   "options": "Lender Commission\nFranchise Share\nDSA Override\nEmployee Commission\nAgent Commission",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "default": "10",
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Priority (lower wins ties)"
+  },
+  {
+   "fieldname": "sec_match",
+   "fieldtype": "Section Break",
+   "label": "Applies To (blank = any)"
+  },
+  {
+   "fieldname": "lender",
+   "fieldtype": "Link",
+   "label": "Lender",
+   "options": "DSA Lender",
+   "search_index": 1
+  },
+  {
+   "fieldname": "loan_product",
+   "fieldtype": "Link",
+   "label": "Loan Product",
+   "options": "DSA Loan Product",
+   "search_index": 1
+  },
+  {
+   "fieldname": "lender_loan_product",
+   "fieldtype": "Link",
+   "label": "Lender Loan Product",
+   "options": "DSA Lender Loan Product"
+  },
+  {
+   "fieldname": "col_m",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "business_model",
+   "fieldtype": "Select",
+   "label": "Business Model",
+   "options": "\nDSA Owned & DSA Operated\nDSA Owned & Franchise Operated\nFranchise Owned & Franchise Operated"
+  },
+  {
+   "fieldname": "commission_arrangement",
+   "fieldtype": "Select",
+   "label": "Commission Arrangement",
+   "options": "\nCentralized\nDirect"
+  },
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "label": "Valid From"
+  },
+  {
+   "fieldname": "valid_to",
+   "fieldtype": "Date",
+   "label": "Valid To"
+  },
+  {
+   "fieldname": "sec_calc",
+   "fieldtype": "Section Break",
+   "label": "Calculation"
+  },
+  {
+   "default": "Percentage",
+   "fieldname": "calculation_type",
+   "fieldtype": "Select",
+   "label": "Calculation Type",
+   "options": "Percentage\nFixed",
+   "reqd": 1
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Percentage / Fixed Amount",
+   "reqd": 1
+  },
+  {
+   "default": "Disbursed",
+   "fieldname": "calculation_base",
+   "fieldtype": "Select",
+   "label": "Calculated On",
+   "options": "Disbursed Amount\nGross Commission"
+  },
+  {
+   "fieldname": "col_c",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "min_commission",
+   "fieldtype": "Currency",
+   "label": "Minimum Commission"
+  },
+  {
+   "fieldname": "max_commission",
+   "fieldtype": "Currency",
+   "label": "Maximum Commission"
+  },
+  {
+   "fieldname": "sec_slab",
+   "fieldtype": "Section Break",
+   "label": "Slabs (optional; when present the matching slab replaces the rate above)"
+  },
+  {
+   "fieldname": "slabs",
+   "fieldtype": "Table",
+   "label": "Slabs",
+   "options": "DSA Commission Rule Slab"
+  },
+  {
+   "fieldname": "sec_ben",
+   "fieldtype": "Section Break",
+   "label": "Beneficiary (share rules)"
+  },
+  {
+   "depends_on": "eval:doc.rule_type=='Employee Commission'",
+   "fieldname": "employee_basis",
+   "fieldtype": "Select",
+   "label": "Employee Basis",
+   "options": "Assigned Employee\nLead Generating Employee\nFixed Employee"
+  },
+  {
+   "depends_on": "eval:doc.employee_basis=='Fixed Employee'",
+   "fieldname": "fixed_employee",
+   "fieldtype": "Link",
+   "label": "Fixed Employee",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "sec_tax",
+   "fieldtype": "Section Break",
+   "label": "Tax (only when enabled in DSA Settings)"
+  },
+  {
+   "depends_on": "eval:doc.rule_type=='Lender Commission'",
+   "fieldname": "gst_applicable",
+   "fieldtype": "Check",
+   "label": "GST Applicable"
+  },
+  {
+   "depends_on": "eval:doc.rule_type=='Lender Commission'",
+   "fieldname": "tds_applicable",
+   "fieldtype": "Check",
+   "label": "TDS Deducted by Payer"
+  },
+  {
+   "depends_on": "eval:doc.tds_applicable",
+   "fieldname": "tds_percent",
+   "fieldtype": "Percent",
+   "label": "TDS %"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "DSA Commission Rule",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Owner",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "DSA Admin",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Executive"
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Credit Manager"
+  }
+ ],
+ "search_fields": "rule_name, lender, loan_product",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "rule_name",
+ "track_changes": 1
+}
