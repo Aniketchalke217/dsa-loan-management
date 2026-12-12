@@ -67,16 +67,30 @@ def resolve_beneficiary(rule, app):
 	return None
 
 
-def create_commission_for_disbursement(disbursement: str):
-	"""Background job entry point. Exactly one calculation per confirmed disbursement (DB-unique); safe to re-run.
-	The result is an immutable snapshot: later rule edits never change it."""
+def active_commission(disbursement: str):
+	"""The latest live (non-cancelled, non-superseded) calculation for a disbursement."""
+	rows = frappe.get_all(
+		"DSA Commission",
+		filters={"disbursement": disbursement, "status": ("not in", ["Cancelled", "Superseded"])},
+		fields=["name"],
+		order_by="version desc",
+		limit=1,
+	)
+	return rows[0].name if rows else None
+
+
+def create_commission_for_disbursement(disbursement: str, supersedes: str | None = None):
+	"""Background job entry point. Exactly one live calculation per confirmed disbursement (DB-locked); safe to re-run.
+	The result is an immutable snapshot: later rule edits never change it. A superseded version can be replaced."""
 	import json
 
 	from dsa_loan_management import accounting
 	frappe.db.get_value("DSA Loan Disbursement", disbursement, "name", for_update=True)
-	existing = frappe.db.get_value("DSA Commission", {"disbursement": disbursement}, "name")
-	if existing:
+	existing = active_commission(disbursement)
+	if existing and not supersedes:
 		return existing
+	if supersedes and existing and existing != supersedes:
+		frappe.throw(_("Disbursement {0} already has a live commission {1}.").format(disbursement, existing), frappe.ValidationError)
 	d = frappe.get_doc("DSA Loan Disbursement", disbursement)
 	if d.docstatus != 1:
 		return None
@@ -132,8 +146,11 @@ def create_commission_for_disbursement(disbursement: str):
 	snapshot = {"rule": {k: (str(v) if v is not None else None) for k, v in rule_doc.as_dict().items()
 						 if k in RULE_FIELDS + ["rule_name", "modified"]}, "slab": slab and {k: slab[k] for k in ("min_amount", "max_amount", "calculation_type", "value")},
 				"shares": [{k: x[k] for k in ("share_type", "beneficiary_doctype", "beneficiary", "rule", "calculation_type", "rule_value")} for x in shares]}
+	max_version = frappe.db.sql("select coalesce(max(version),0) from `tabDSA Commission` where disbursement=%s", disbursement)[0][0]
+	version = int(max_version) + 1
 	com = frappe.get_doc({
 		"doctype": "DSA Commission", "disbursement": disbursement, "application": app.name, "bank_link": d.bank_link, "lender": d.lender,
+		"version": version, "supersedes": supersedes,
 		"loan_product": loan_product, "status": "Accrued", "rule": main.name, "calculation_type": ctype, "rule_value": cvalue,
 		"commission_basis": main.calculation_base, "slab_snapshot": json.dumps(snapshot["slab"]) if slab else None,
 		"rule_snapshot": json.dumps(snapshot, default=str), "calculation_date": nowdate(), "disbursed_amount": d.amount,
@@ -190,6 +207,41 @@ def cancel_commission(name: str, reason: str):
 		frappe.db.set_value("DSA Commission Share", s.name, {"status": "Cancelled", "outstanding_amount": 0})
 
 
+def _reverse_operational(com, reason: str):
+	led = frappe.get_all("DSA Commission Ledger", filters={"commission": com.name, "entry_type": ("!=", "Reversal")},
+						 fields=["ledger_type", "party_doctype", "party", "debit", "credit", "share_row"])
+	for r in led:
+		_ledger(com.name, nowdate(), r.ledger_type, "Reversal", r.party_doctype, r.party, debit=r.credit, credit=r.debit,
+				share_row=r.share_row, remarks=reason, disbursement=com.disbursement)
+
+
+def supersede_and_recreate(disbursement: str, reason: str):
+	"""Replace the live calculation of a disbursement with a fresh one (new version). Only allowed before invoicing /
+	receipts. The old version is kept as an immutable Superseded snapshot with the operational ledger reversed."""
+	if not reason:
+		frappe.throw(_("A reason is required to supersede a commission."), frappe.ValidationError)
+	frappe.db.get_value("DSA Loan Disbursement", disbursement, "name", for_update=True)
+	old = active_commission(disbursement)
+	if not old:
+		return {"old": None, "new": create_commission_for_disbursement(disbursement)}
+	com = frappe.get_doc("DSA Commission", old)
+	if (com.status != "Accrued" or com.sales_invoice or com.commission_invoice or flt(com.received_amount)
+			or flt(com.tds_deducted) or any(flt(s.paid_amount) for s in com.shares)):
+		frappe.throw(_("Commission {0} is not an un-invoiced, unpaid accrual and cannot be superseded.").format(old), frappe.ValidationError)
+	frappe.db.savepoint("dsa_commission_supersede")
+	_reverse_operational(com, reason)
+	frappe.db.set_value("DSA Commission", old, {"status": "Superseded", "outstanding_amount": 0})
+	for s in com.shares:
+		frappe.db.set_value("DSA Commission Share", s.name, {"status": "Superseded", "outstanding_amount": 0})
+	new = create_commission_for_disbursement(disbursement, supersedes=old)
+	if not new:
+		frappe.db.rollback(save_point="dsa_commission_supersede")
+		frappe.throw(_("Regeneration failed for disbursement {0}; supersede rolled back.").format(disbursement), frappe.ValidationError)
+	frappe.db.set_value("DSA Commission", old, "superseded_by", new)
+	frappe.db.set_value("DSA Loan Disbursement", disbursement, "commission", new)
+	return {"old": old, "new": new}
+
+
 def post_adjustment(commission: str, amount: float, reason: str, share_row: str | None = None):
 	"""Signed adjustment: positive increases what is owed, negative reduces it (e.g. clawback)."""
 	com = frappe.get_doc("DSA Commission", commission)
@@ -227,8 +279,11 @@ def retry_missing_commissions():
 	"""Scheduler: create commissions for confirmed disbursements that have none. Bounded retries, failures visible in
 	DSA Automation Log; resolved automatically on success."""
 	from dsa_loan_management import automation
-	rows = frappe.db.sql("""select d.name from `tabDSA Loan Disbursement` d left join `tabDSA Commission` c on c.disbursement = d.name
-		where d.docstatus = 1 and c.name is null limit 200""")
+	rows = frappe.db.sql("""select d.name from `tabDSA Loan Disbursement` d
+		where d.docstatus = 1 and not exists (
+			select 1 from `tabDSA Commission` c
+			where c.disbursement = d.name and c.status not in ('Cancelled','Superseded')
+		) limit 200""")
 	for (name,) in rows:
 		key = f"commission::{name}"
 		if not automation.may_retry(key):

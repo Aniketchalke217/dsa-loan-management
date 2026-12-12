@@ -65,7 +65,7 @@ class DSALoanDisbursement(Document):
 					   queue="default", enqueue_after_commit=True, job_id=f"dsa_commission::{self.name}", deduplicate=True)
 
 	def on_cancel(self):
-		com = frappe.db.get_value("DSA Commission", {"disbursement": self.name, "status": ("!=", "Cancelled")},
+		com = frappe.db.get_value("DSA Commission", {"disbursement": self.name, "status": ("not in", ["Cancelled", "Superseded"])},
 								  ["name", "status"], as_dict=True)
 		if com and com.status != "Accrued":
 			frappe.throw(_("Commission {0} is already {1}; reverse the accounting first.").format(com.name, com.status), frappe.ValidationError)

@@ -13,6 +13,7 @@
   "lender",
   "loan_product",
   "status",
+  "version",
   "sec_calc",
   "rule",
   "calculation_type",
@@ -48,6 +49,8 @@
   "commission_invoice",
   "sales_invoice",
   "invoice_date",
+  "supersedes",
+  "superseded_by",
   "sec_sh",
   "shares",
   "franchise_share_total",
@@ -73,8 +76,7 @@
    "label": "Disbursement",
    "options": "DSA Loan Disbursement",
    "reqd": 1,
-   "search_index": 1,
-   "unique": 1
+   "search_index": 1
   },
   {
    "fieldname": "application",
@@ -118,9 +120,16 @@
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Accrued\nInvoiced\nPartially Received\nReceived\nCancelled",
+   "options": "Accrued\nInvoiced\nPartially Received\nReceived\nCancelled\nSuperseded",
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "version",
+   "fieldtype": "Int",
+   "label": "Version",
+   "read_only": 1
   },
   {
    "fieldname": "sec_calc",
@@ -351,6 +360,22 @@
    "read_only": 1
   },
   {
+   "fieldname": "supersedes",
+   "fieldtype": "Link",
+   "label": "Supersedes",
+   "no_copy": 1,
+   "options": "DSA Commission",
+   "read_only": 1
+  },
+  {
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "label": "Superseded By",
+   "no_copy": 1,
+   "options": "DSA Commission",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_sh",
    "fieldtype": "Section Break",
    "label": "Commission Sharing"
@@ -395,7 +420,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Commission",
