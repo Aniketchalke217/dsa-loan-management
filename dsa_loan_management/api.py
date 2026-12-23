@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from dsa_loan_management import attribution, checklist, customers, permissions, workflow
+from dsa_loan_management import accounting, attribution, checklist, commission, customers, permissions, workflow
 from dsa_loan_management.utils import finance
 
 
@@ -56,15 +56,27 @@ def create_application_from_deal(deal, loan_product, requested_amount, tenure_mo
 def start_processing(application):
 	"""Draft -> Document Collection (generates checklist)."""
 	frappe.has_permission("DSA Loan Application", "write", application, throw=True)
-	checklist.generate_checklist(application)
+	if frappe.db.get_value("DSA Loan Application", application, "status", for_update=True) != "Draft":
+		frappe.throw(_("Only draft applications can start processing."))
 	workflow.transition(application, "Document Collection", "Processing started", system=False)
+	checklist.generate_checklist(application)
 	return application
+
+
+@frappe.whitelist()
+def control_actions(application):
+	doc = frappe.get_doc("DSA Loan Application", application)
+	doc.check_permission("read")
+	return workflow.control_actions(doc)
 
 
 @frappe.whitelist()
 def change_application_status(application, status, reason=None):
 	frappe.has_permission("DSA Loan Application", "write", application, throw=True)
-	workflow.transition(application, status, reason, system=False)
+	if status == "Document Collection" and frappe.db.get_value("DSA Loan Application", application, "status", for_update=True) == "Draft":
+		start_processing(application)
+	else:
+		workflow.transition(application, status, reason, system=False)
 	return status
 
 
@@ -135,18 +147,66 @@ def create_bank_links(application, lender_loan_products):
 	return names
 
 
+def _assert_finances_settled(application):
+	"""Lock the funding rows and require a one-to-one match with current calculations."""
+	disbursements = frappe.db.sql("""select name from `tabDSA Loan Disbursement`
+		where application=%s and docstatus=1 for update""", application, pluck=True)
+	if not disbursements:
+		frappe.throw(_("A submitted disbursement is required."))
+	rows = frappe.db.sql("""select name, application, disbursement, status, outstanding_amount,
+		invoice_total, received_amount, tds_deducted, sales_invoice, company, commission_invoice
+		from `tabDSA Commission` where (application=%s or disbursement in %s)
+		and status not in %s for update""", (application, tuple(disbursements), commission.INACTIVE), as_dict=True)
+	if (any(r.application != application for r in rows) or len(rows) != len(disbursements)
+			or {r.disbursement for r in rows} != set(disbursements)):
+		frappe.throw(_("Each submitted disbursement needs exactly one active commission."))
+	for r in rows:
+		if (r.status != "Received" or accounting.currency(r.outstanding_amount)
+				or accounting.currency(flt(r.invoice_total) - flt(r.received_amount) - flt(r.tds_deducted))):
+			frappe.throw(_("Commission {0} is not fully received.").format(r.name))
+		invoice = frappe.db.get_value("Sales Invoice", r.sales_invoice,
+			["docstatus", "company", "outstanding_amount", "dsa_commission_invoice"], as_dict=True, for_update=True) if r.sales_invoice else None
+		if (not invoice or invoice.docstatus != 1 or invoice.company != r.company or not r.commission_invoice
+				or invoice.dsa_commission_invoice != r.commission_invoice or accounting.currency(invoice.outstanding_amount)):
+			frappe.throw(_("A submitted, reconciled Sales Invoice is required for {0}.").format(r.name))
+	names = tuple(r.name for r in rows)
+	shares = frappe.db.sql("""select status, amount, paid_amount, outstanding_amount, purchase_invoice
+		from `tabDSA Commission Share` where parent in %s and status not in %s for update""",
+		(names, commission.INACTIVE), as_dict=True)
+	for share in shares:
+		if (share.status != "Paid" or accounting.currency(share.outstanding_amount)
+				or accounting.currency(flt(share.amount) - flt(share.paid_amount))):
+			frappe.throw(_("All beneficiary obligations must be settled before closure."))
+		if share.purchase_invoice:
+			_assert_purchase_paid(share.purchase_invoice)
+	for pi in frappe.db.sql("""select distinct p.name from `tabPurchase Invoice` p
+			join `tabDSA Commission Settlement Item` i on p.dsa_settlement=i.parent
+			where i.commission in %s and p.docstatus!=2""", (names,), pluck=True):
+		_assert_purchase_paid(pi)
+	# Group independently so a credit on another case or share cannot mask a debt.
+	balances = frappe.db.sql("""select sum(debit-credit) as balance
+		from `tabDSA Commission Ledger` where commission in %s
+		group by commission, ledger_type, share_row""", (names,), pluck=True)
+	if any(accounting.currency(value) for value in balances):
+		frappe.throw(_("Reconcile outstanding commission ledger balances before closure."))
+	if frappe.db.exists("DSA Commission Clawback", {"commission": ("in", names),
+			"status": ("in", ["Pending Approval", "Approved"])}):
+		frappe.throw(_("Resolve outstanding commission recoveries before closure."))
+
+
+def _assert_purchase_paid(name):
+	pi = frappe.db.get_value("Purchase Invoice", name, ["docstatus", "outstanding_amount"], as_dict=True, for_update=True)
+	if not pi or pi.docstatus != 1 or accounting.currency(pi.outstanding_amount):
+		frappe.throw(_("Purchase Invoice {0} is unresolved.").format(name))
+
+
 @frappe.whitelist()
 def close_application(application, remarks=None):
 	"""Closure requires full disbursement and no outstanding commission (receivable or payable)."""
 	frappe.has_permission("DSA Loan Application", "write", application, throw=True)
 	permissions.assert_role("DSA Admin", "DSA Owner", "Credit Manager", "Loan Processing Executive", "Accounts Executive")
-	if frappe.db.get_value("DSA Loan Application", application, "status") != "Disbursed":
+	if frappe.db.get_value("DSA Loan Application", application, "status", for_update=True) != "Disbursed":
 		frappe.throw(_("Only fully disbursed applications can be closed."), frappe.ValidationError)
-	open_ = frappe.db.sql("""select count(*) from `tabDSA Commission` where application=%s and status not in ('Received','Cancelled')""", application)[0][0]
-	open_ += frappe.db.sql("""select count(*) from `tabDSA Commission Share` s join `tabDSA Commission` c on c.name=s.parent
-		where c.application=%s and c.status!='Cancelled' and s.status not in ('Paid','Cancelled')""", application)[0][0]
-	no_commission = not frappe.db.exists("DSA Commission", {"application": application, "status": ("!=", "Cancelled")})
-	if open_ or no_commission:
-		frappe.throw(_("Commission must be created and fully settled before closure."), frappe.ValidationError)
+	_assert_finances_settled(application)
 	workflow.transition(application, "Closed", remarks or "Closed", system=True)
 	return "Closed"

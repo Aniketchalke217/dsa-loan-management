@@ -414,7 +414,7 @@ def lender_flow(sc, app, act):
 			if lk().status != "Withdrawn":
 				lk().withdraw(spec["reason"])
 		else:  # sanctioned / agreement / ready / partial / disbursed
-			if sc["key"] in RESOLVED_QUERY:
+			if sc.get("query_demo") or sc["key"] in RESOLVED_QUERY:
 				raise_query(sc, link, act, "Kindly clarify the source of the earnest-money payment to the builder and share the receipt.",
 							"Earnest money was paid from the applicant's savings account; receipt and 3-month statement attached.")
 			elif lk().status in ("Submitted", "Query Raised"):
@@ -437,9 +437,9 @@ def build(sc):
 	own_key, op_key = org.UNITS[u][4], org.UNITS[u][5]
 	by_user, by_emp = org.email_of(sc["by"]), org.emp_of(sc["by"])
 	first, last = sc["n"].split(" ", 1)
-	mob = mobile("cust:" + key)
-	email = f"{first}.{last}".lower().replace(" ", "") + "@inbox.example.in"
-	sc["_pan"] = pn = pan(first, last, key)
+	mob = sc.get("mobile") or mobile("cust:" + key)
+	email = sc.get("email") or f"{first}.{last}".lower().replace(" ", "") + "@inbox.example.in"
+	sc["_pan"] = pn = None if sc.get("demo") else pan(first, last, key)
 	agent = org.agent(sc["agent"]) if sc.get("agent") else None
 	dup = customers.find_duplicates(mob, pn, email)
 	lead = crm.create_lead(first, last, email, mob, u, sc["by"], sc["src"],
@@ -476,8 +476,13 @@ def build(sc):
 	else:
 		res_city, res_state, res_pin = sc["res"]
 		parties = {"applicants": [party_row("Applicant", sc, key, res_city, res_state, res_pin, cust, mob, email, pn)], "co_applicants": [], "guarantors": []}
+		if sc.get("demo"):
+			parties["applicants"][0].update(pan_number=None, aadhaar_last4=None)
 		if sc["co"]:
 			parties["co_applicants"].append(party_row("Co-Applicant", sc["co"], key + "co", res_city, res_state, res_pin))
+			if sc.get("demo"):
+				parties["co_applicants"][0].update(email_id="joint-"+email, mobile_no="000126"+mob[-4:],
+												 pan_number=None, aadhaar_last4=None)
 		pv, pcity, pstate, ppin = sc["prop"]
 		fin_resp = "DSA" if own_key == op_key and own_key in ("E1", "E2") else ("Shared" if own_key in ("E1", "E2") else "Franchise")
 		app_doc = frappe.get_doc({

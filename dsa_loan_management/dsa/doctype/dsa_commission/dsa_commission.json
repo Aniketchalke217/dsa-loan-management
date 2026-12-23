@@ -26,6 +26,15 @@
   "gross_commission",
   "gst_applicable",
   "gst_rate",
+  "gst_treatment",
+  "gst_template",
+  "company_registration",
+  "party_registration",
+  "gst_supplier_state",
+  "gst_place_of_supply",
+  "cgst_amount",
+  "sgst_amount",
+  "igst_amount",
   "gst_amount",
   "col_t",
   "invoice_total",
@@ -416,11 +425,67 @@
    "fieldtype": "Currency",
    "label": "Retained by Receiver",
    "read_only": 1
+  },
+  {
+   "fieldname": "gst_treatment",
+   "label": "GST Treatment",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_template",
+   "label": "GST Template",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_supplier_state",
+   "label": "Supplier State Code",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_place_of_supply",
+   "label": "Place of Supply",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cgst_amount",
+   "label": "CGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sgst_amount",
+   "label": "SGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "igst_amount",
+   "label": "IGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company_registration",
+   "label": "Company GST Registration",
+   "fieldtype": "Link",
+   "options": "DSA GST Registration",
+   "read_only": 1
+  },
+  {
+   "fieldname": "party_registration",
+   "label": "Lender GST Registration",
+   "fieldtype": "Link",
+   "options": "DSA GST Registration",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-22 06:44:14.021337",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Commission",

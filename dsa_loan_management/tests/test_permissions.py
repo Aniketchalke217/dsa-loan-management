@@ -18,11 +18,11 @@ class TestIsolation(DSATestCase):
 		self.app1 = fx.make_application(self.b1, self.e1, self.product, self.c1)
 		self.app1b = fx.make_application(self.b1b, self.e1, self.product, self.c1)
 		self.app2 = fx.make_application(self.u2, self.e2, self.product, self.c2)
-		permissions.frappe.local.__dict__.pop("dsa_scope_cache", None)
+		permissions.frappe.local.flags.pop("dsa_scope_cache", None)
 
 	def names(self, user):
 		frappe.set_user(user)
-		permissions.frappe.local.__dict__.pop("dsa_scope_cache", None)
+		permissions.frappe.local.flags.pop("dsa_scope_cache", None)
 		try:
 			return set(frappe.get_list("DSA Loan Application", pluck="name"))
 		finally:
@@ -45,7 +45,7 @@ class TestIsolation(DSATestCase):
 	def test_has_permission_denies_other_entity(self):
 		email, _, _ = fx.make_member(self.u1, self.e1, "Owner", ["DSA Owner"])
 		frappe.set_user(email)
-		permissions.frappe.local.__dict__.pop("dsa_scope_cache", None)
+		permissions.frappe.local.flags.pop("dsa_scope_cache", None)
 		self.assertFalse(frappe.has_permission("DSA Loan Application", "read", self.app2.name))
 		self.assertTrue(frappe.has_permission("DSA Loan Application", "read", self.app1.name))
 		frappe.set_user("Administrator")

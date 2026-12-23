@@ -8,8 +8,25 @@ def uid():
 	return uuid4().hex[:8]
 
 
+def private_pdf(label):
+	"""Create a readable, distinct attachment in the current test transaction."""
+	from dsa_loan_management.seed.core import pdf_bytes
+
+	name = f"test-{label}-{uid()}.pdf"
+	return frappe.get_doc({
+		"doctype": "File", "file_name": name, "is_private": 1,
+		"content": pdf_bytes("Test attachment", [name]),
+	}).insert().file_url
+
+
+def available_company():
+	"""A company can be assigned to only one DSA entity."""
+	linked = set(frappe.get_all("DSA Entity", pluck="company"))
+	return next((c for c in frappe.get_all("Company", pluck="name") if c not in linked), None)
+
+
 def make_entity(entity_type="DSA", **kw):
-	return frappe.get_doc({"doctype": "DSA Entity", "entity_name": f"T-{entity_type}-{uid()}", "entity_type": entity_type, **kw}).insert(ignore_permissions=True)
+	return frappe.get_doc({"doctype": "DSA Entity", "entity_name": f"T-{entity_type}-{uid()}", "entity_type": entity_type, "company": available_company(), **kw}).insert(ignore_permissions=True)
 
 
 def make_unit(entity, unit_type="Head Office", parent=None, **kw):
@@ -26,13 +43,14 @@ def make_user(email, roles):
 
 
 def make_member(unit, entity, role, roles, company=None):
-	from erpnext.setup.doctype.employee.test_employee import make_employee
 	email = f"dsa-{uid()}@example.com"
-	company = company or frappe.get_all("Company", pluck="name", limit=1)[0]
-	emp = make_employee(email, company)
-	make_user(email, roles)
-	for r in roles:
-		frappe.get_doc("User", email).add_roles(r)
+	company = company or entity.company or frappe.get_all("Company", pluck="name", limit=1)[0]
+	make_user(email, list(dict.fromkeys(["Employee", *roles])))
+	emp = frappe.get_doc({
+		"doctype": "Employee", "first_name": "QA " + uid(), "company": company, "user_id": email,
+		"date_of_birth": "1990-05-08", "date_of_joining": "2020-01-01", "gender": "Female",
+		"company_email": email, "status": "Active",
+	}).insert().name
 	m = frappe.get_doc({"doctype": "DSA Unit Membership", "employee": emp, "entity": entity.name, "organizational_unit": unit.name,
 						"membership_role": role}).insert(ignore_permissions=True)
 	return email, emp, m
@@ -96,9 +114,9 @@ def sanction_to_ready(link, amount=1000000):
 	"""Sanction -> agreement -> verified; returns the submitted sanction."""
 	from frappe.utils import nowdate
 	san = frappe.get_doc({"doctype": "DSA Loan Sanction", "bank_link": link.name, "sanction_reference": "S-" + uid(), "sanction_date": nowdate(),
-						  "sanctioned_amount": amount, "interest_rate": 8.5, "tenure_months": 240, "sanction_letter": "/private/files/s.pdf"}).insert()
+						  "sanctioned_amount": amount, "interest_rate": 8.5, "tenure_months": 240, "sanction_letter": private_pdf("s")}).insert()
 	san.submit()
-	agr = frappe.get_doc({"doctype": "DSA Loan Agreement", "sanction": san.name, "agreement_file": "/private/files/a.pdf"}).insert()
+	agr = frappe.get_doc({"doctype": "DSA Loan Agreement", "sanction": san.name, "agreement_file": private_pdf("a")}).insert()
 	agr.mark_executed(); agr.reload(); agr.verify()
 	return san
 

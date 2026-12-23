@@ -11,9 +11,57 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
+from .utils import finance
+
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, rounded
+from erpnext.accounts.utils import get_currency_precision
+
+
+def currency(value):
+	return rounded(flt(value), get_currency_precision())
+
+
+def invoice_due(invoice):
+	"""ERPNext posts rounded_total when enabled, otherwise grand_total."""
+	return currency(invoice.rounded_total or invoice.grand_total)
+
+
+def allocate_invoice(total, amounts):
+	"""Largest remainder allocation in minor units, stable for ties and cancellation."""
+	scale = 10 ** get_currency_precision()
+	units = round(currency(total) * scale)
+	weights = [round(currency(v) * scale) for v in amounts]
+	base = sum(weights)
+	if units <= 0 or base <= 0 or min(weights) < 0:
+		frappe.throw(_("Invalid commission invoice allocation."))
+	parts, residuals = zip(*(divmod(units * w, base) for w in weights))
+	result = list(parts)
+	for i in sorted(range(len(parts)), key=residuals.__getitem__, reverse=True)[:units - sum(parts)]:
+		result[i] += 1
+	if not all(result):
+		frappe.throw(_("Invoice allocation produced a zero commission. Review the batch."))
+	return [value / scale for value in result]
+
+
+def payment_amount(dt, name, company, requested, links):
+	"""Check the actual ERP balance under lock before ERPNext builds references."""
+	row = frappe.db.get_value(dt, name, ["docstatus", "company", "outstanding_amount", *links],
+							  as_dict=True, for_update=True)
+	if not row or row.docstatus != 1 or row.company != company or any(row[k] != v for k, v in links.items()):
+		frappe.throw(_("Invalid invoice, company or DSA link for {0}.").format(name))
+	amount = currency(requested)
+	balance = currency(row.outstanding_amount)
+	if amount <= 0 or amount > balance:
+		frappe.throw(_("Payment {0} must be positive and within invoice outstanding {1}.").format(amount, balance))
+	return amount
+
+
+def verify_allocation(pe, invoice, amount):
+	allocated = sum(flt(r.allocated_amount) for r in pe.references if r.reference_name == invoice)
+	if currency(allocated) != amount or currency(pe.unallocated_amount):
+		frappe.throw(_("ERPNext payment allocation differs from the DSA amount for {0}.").format(invoice))
 
 
 @contextmanager
@@ -35,6 +83,13 @@ def cancel_voucher(doctype: str, name: str) -> None:
 
 
 # ------------------------------------------------------------------ configuration
+def guard_approval_save(doc):
+	"""Approval actions persist transitions separately. Ordinary edits are draft-only."""
+	before = doc.get_doc_before_save()
+	if doc.status != "Draft" or (before and before.status != "Draft"):
+		frappe.throw(_("Only draft documents can be edited. Use the approval or cancellation actions."))
+
+
 def company_config(company: str):
 	s = frappe.get_cached_doc("DSA Settings")
 	row = next((r for r in s.accounting if r.company == company), None)
@@ -43,13 +98,49 @@ def company_config(company: str):
 	return row
 
 
+ACCOUNT_RULES = {  # field -> (root_type, account_types allowed or None, strict). strict=False => advisory message only
+	"income_account": ("Income", None, True),
+	"commission_expense_account": ("Expense", None, True),
+	"commission_receivable_account": (None, ("Receivable",), True),
+	"franchise_payable_account": (None, ("Payable",), True),
+	"agent_payable_account": (None, ("Payable",), True),
+	"tds_receivable_account": ("Asset", None, True),
+	"tds_payable_account": ("Liability", None, True),
+	"gst_output_account": ("Liability", ("Tax",), False),
+	"gst_input_account": ("Asset", ("Tax",), False),
+	"cash_account": (None, ("Cash",), False),
+	"bank_charges_account": (None, None, True),
+}
+
+
 def validate_company_config(row) -> None:
-	"""Every account / template / cost centre in a configuration row must belong to that row's company."""
-	for fn, dt in (("cost_center", "Cost Center"), ("income_account", "Account"), ("commission_expense_account", "Account"),
-				   ("tds_receivable_account", "Account"), ("bank_charges_account", "Account"), ("sales_taxes_template", "Sales Taxes and Charges Template")):
+	"""Every mapped account / template / cost centre must belong to the row's company, be a ledger (non-group) account, and have the
+	right root / account type for its purpose. No account or rate is invented: the mapping is entirely configuration."""
+	templates = [(f"{side.lower()}_{scope}_gst", f"{side} Taxes and Charges Template")
+		for side in ("Sales", "Purchase") for scope in ("intrastate", "interstate")]
+	for fn, dt in [("cost_center", "Cost Center"), ("sales_taxes_template", "Sales Taxes and Charges Template"), *templates]:
 		val = row.get(fn)
 		if val and frappe.db.get_value(dt, val, "company") != row.company:
 			frappe.throw(_("{0} {1} does not belong to company {2}.").format(dt, val, row.company), frappe.ValidationError)
+	for fn, (root, types, strict) in ACCOUNT_RULES.items():
+		val = row.get(fn)
+		if not val:
+			continue
+		acc = frappe.db.get_value("Account", val, ["company", "is_group", "root_type", "account_type"], as_dict=True)
+		if not acc or acc.company != row.company:
+			frappe.throw(_("Account {0} ({1}) does not belong to company {2}.").format(val, fn, row.company), frappe.ValidationError)
+		if acc.is_group:
+			frappe.throw(_("Account {0} is a group account; choose a ledger account.").format(val), frappe.ValidationError)
+		problems = []
+		if root and acc.root_type != root:
+			problems.append(_("must be a {0} account").format(root))
+		if types and acc.account_type not in types:
+			problems.append(_("must have account type {0}").format("/".join(types)))
+		if problems:
+			msg = _("Account {0} ({1}) {2}.").format(val, fn, "; ".join(problems))
+			if strict:
+				frappe.throw(msg, frappe.ValidationError)
+			frappe.msgprint(msg, indicator="orange")
 
 
 def gst_rate_for(company: str) -> float:
@@ -57,8 +148,121 @@ def gst_rate_for(company: str) -> float:
 	row = company_config(company)
 	if not row.sales_taxes_template:
 		frappe.throw(_("GST is enabled but company {0} has no Sales Taxes template configured.").format(company), frappe.ValidationError)
-	t = frappe.get_doc("Sales Taxes and Charges Template", row.sales_taxes_template)
-	return sum(flt(x.rate) for x in t.taxes if x.charge_type in ("On Net Total", "On Previous Row Total") and not x.get("included_in_print_rate"))
+	return sum(flt(x.rate) for x in template_taxes(company, row.sales_taxes_template))
+
+
+def template_taxes(company, template):
+	t = frappe.get_doc("Sales Taxes and Charges Template", template)
+	if getattr(t, "disabled", False) or t.company != company or not t.taxes or any(
+		x.charge_type != "On Net Total" or x.included_in_print_rate or flt(x.rate) <= 0 for x in t.taxes
+	):
+		frappe.throw(_("Commission GST requires a company-specific, exclusive percentage template on net total."))
+	return t.taxes
+
+
+def profile_taxes(profile):
+	if not profile.sales_template:
+		return []
+	taxes = template_taxes(profile.company, profile.sales_template)
+	for row in taxes:
+		account = frappe.db.get_value("Account", row.account_head, ["company", "is_group", "account_type", "root_type", "disabled"], as_dict=True)
+		if not account or account.company != profile.company or account.is_group or account.disabled or account.account_type != "Tax" or account.root_type != "Liability":
+			frappe.throw(_("Select a company output tax ledger for {0}.").format(row.account_head))
+	return taxes
+
+
+def resolve_sales_profile(profile, cfg):
+	if profile.treatment == "Forward Charge" and not profile.sales_template:
+		template = cfg.sales_intrastate_gst if profile.supplier_state == profile.place_of_supply else cfg.sales_interstate_gst
+		return frappe._dict(treatment=profile.treatment, company=profile.company, sales_template=template,
+			supplier_state=profile.supplier_state, place_of_supply=profile.place_of_supply)
+	return profile
+
+
+def commission_gst(settings, company, lender, on, gross, unit=None, branch=None):
+	from .utils.gst import components, select_profile
+
+	try:
+		profile = select_profile(settings.get("gst_profiles") or [], company, lender, on, unit, branch)
+		if not profile:
+			rate = gst_rate_for(company)
+			return rate, finance.apply_tax(gross, rate), {}
+		registration_links = {"company_registration": getattr(profile, "company_registration", None),
+			"party_registration": getattr(profile, "party_registration", None)}
+		if profile.treatment == "Forward Charge" and not profile.sales_template:
+			profile = resolve_sales_profile(profile, company_config(company))
+		taxes = profile_taxes(profile)
+		amounts = components(profile, taxes, gross)
+	except ValueError as exc:
+		frappe.throw(str(exc))
+	return sum(flt(t.rate) for t in taxes), finance.money(sum(amounts.values())), {
+		**amounts, **registration_links, "gst_treatment": profile.treatment, "gst_template": profile.sales_template,
+		"gst_supplier_state": profile.supplier_state, "gst_place_of_supply": profile.place_of_supply,
+	}
+
+
+def check_sales_registration(inv, batch, assign=False):
+	from .dsa.doctype.dsa_gst_registration.dsa_gst_registration import sales_pair
+
+	row = frappe.db.get_value("DSA Commission", batch.items[0].commission,
+		["company_registration", "party_registration", "gst_treatment", "gst_supplier_state"], as_dict=True)
+	if not row.gst_treatment:
+		return
+	row.update(dict(company=batch.company, lender=batch.lender, treatment=row.gst_treatment, supplier_state=row.gst_supplier_state))
+	company, customer = sales_pair(row, inv.posting_date)
+	for field, value in (("company_tax_id", company.gstin), ("tax_id", customer.gstin)):
+		if assign:
+			inv.set(field, value)
+		elif (inv.get(field) or "") != (value or ""):
+			frappe.throw(_("Invoice tax IDs differ from reviewed GST registrations. Check company and customer tax IDs."))
+
+
+def batch_gst(batch, cfg):
+	rows = frappe.get_all("DSA Commission", filters={"name": ("in", [i.commission for i in batch.items])},
+		fields=["gst_treatment", "gst_template", "gst_supplier_state", "gst_place_of_supply", "gst_rate",
+				"company_registration", "party_registration", "gst_applicable", "cgst_amount", "sgst_amount", "igst_amount"])
+	if len(rows) != len(batch.items):
+		frappe.throw(_("Check the commission references in this batch."))
+	if not any(r.gst_treatment for r in rows):
+		return cfg.sales_taxes_template if flt(batch.total_gst) else None, [], False
+	if len({(r.gst_treatment, r.gst_template, r.gst_supplier_state, r.gst_place_of_supply, r.gst_rate, r.company_registration, r.party_registration) for r in rows}) != 1:
+		frappe.throw(_("Separate commissions by GST treatment, location, rate and template before invoicing."))
+	first = rows[0]
+	if first.gst_treatment == "Reverse Charge":
+		return None, [], True
+	profile = frappe._dict(company=batch.company, supplier_state=first.gst_supplier_state,
+		place_of_supply=first.gst_place_of_supply, treatment=first.gst_treatment, sales_template=first.gst_template)
+	taxes = profile_taxes(profile)
+	from .utils.gst import components
+	try:
+		keys = components(profile, taxes, 0)
+	except ValueError as exc:
+		frappe.throw(str(exc))
+	if sum(flt(t.rate) for t in taxes) != first.gst_rate:
+		frappe.throw(_("GST rates changed after accrual. Review the batch."))
+	return first.gst_template, [(t.account_head, currency(sum(flt(r.get(k)) for r in rows))) for t, k in zip(taxes, keys)], False
+
+
+
+RCM_NOTE = "GST payable by recipient under reverse charge."
+
+
+def apply_gst_template(invoice, template):
+	"""Before insert, dict-built invoices may not yet satisfy ERPNext's is_new() check."""
+	if invoice.get("taxes"):
+		frappe.throw(_("Review existing tax rows before applying the GST template."))
+	invoice.taxes_and_charges = template
+	invoice.append_taxes_from_master()
+	if not invoice.get("taxes"):
+		frappe.throw(_("The GST template did not populate invoice tax rows."))
+
+
+def validate_gst_invoice(inv, template, expected, reverse):
+	if reverse and (inv.taxes or RCM_NOTE not in (inv.remarks or "")):
+		frappe.throw(_("Reverse charge invoices require the reverse charge declaration and no sales tax rows."))
+	if expected and (inv.taxes_and_charges != template or
+			[(t.account_head, currency(t.tax_amount)) for t in inv.taxes] != expected):
+		frappe.throw(_("Invoice GST ledgers or amounts differ from the commission breakdown."))
 
 
 def _require_roles(*roles):
@@ -87,13 +291,23 @@ def create_sales_invoice_for_batch(batch) -> str:
 	inv = frappe.get_doc({"doctype": "Sales Invoice", "customer": customer, "company": batch.company, "posting_date": batch.invoice_date,
 						  "set_posting_time": 1, "due_date": batch.invoice_date, "cost_center": cfg.cost_center,
 						  "dsa_commission_invoice": batch.name, "remarks": f"Commission {batch.period_from} to {batch.period_to}", "items": items})
-	if flt(batch.total_gst) and cfg.sales_taxes_template:
-		inv.taxes_and_charges = cfg.sales_taxes_template
-		inv.set_taxes()
+	if cfg.commission_receivable_account:
+		inv.debit_to = cfg.commission_receivable_account
+	template, expected, reverse = batch_gst(batch, cfg)
+	check_sales_registration(inv, batch, assign=True)
+	if reverse:
+		inv.flags.dont_auto_add_taxes = True
+		inv.remarks += " " + RCM_NOTE
+	if template:
+		apply_gst_template(inv, template)
 	elif flt(batch.total_gst):
 		frappe.throw(_("Batch has GST but company {0} has no Sales Taxes template.").format(batch.company), frappe.ValidationError)
 	inv.insert(ignore_permissions=True)
-	if s.submit_invoice_on_generation:
+	check_sales_registration(inv, batch)
+	if currency(inv.total_taxes_and_charges) != currency(batch.total_gst):
+		frappe.throw(_("ERPNext taxes differ from the approved commission batch. Review the tax template."))
+	validate_gst_invoice(inv, template, expected, reverse)
+	if s.submit_invoice_on_generation and not reverse:
 		inv.submit()
 	return inv.name
 
@@ -112,7 +326,7 @@ def post_lender_receipts(statement) -> list[str]:
 		si = frappe.db.get_value("DSA Commission", it.commission, "sales_invoice")
 		if not si:
 			frappe.throw(_("Commission {0} has no Sales Invoice.").format(it.commission), frappe.ValidationError)
-		g = by_invoice.setdefault(si, {"applied": 0.0, "tds": 0.0})
+		g = by_invoice.setdefault(si, {"applied": 0.0, "tds": 0.0, "batch": it.commission_invoice})
 		g["applied"] += flt(it.applied_amount); g["tds"] += flt(it.tds_amount)
 	out = []
 	for si, g in by_invoice.items():
@@ -120,7 +334,9 @@ def post_lender_receipts(statement) -> list[str]:
 								  "name": ("in", frappe.get_all("Payment Entry Reference", filters={"reference_name": si, "parenttype": "Payment Entry"}, pluck="parent") or [""])}, "name")
 		if dup:
 			out.append(dup); continue
-		cash = round(g["applied"] - g["tds"], 2)
+		g["applied"] = payment_amount("Sales Invoice", si, statement.company, g["applied"],
+									  {"dsa_commission_invoice": g["batch"]})
+		cash = currency(g["applied"] - g["tds"])
 		pe = get_payment_entry("Sales Invoice", si, party_amount=g["applied"])
 		pe.company = statement.company
 		pe.mode_of_payment = statement.mode_of_payment
@@ -134,12 +350,13 @@ def post_lender_receipts(statement) -> list[str]:
 			pe.append("deductions", {"account": cfg.tds_receivable_account, "cost_center": cfg.cost_center, "amount": g["tds"]})
 		pe.insert(ignore_permissions=True)
 		pe.submit()
+		verify_allocation(pe, si, g["applied"])
 		out.append(pe.name)
 	return out
 
 
 # ------------------------------------------------------------------ payouts (franchise / agent) -> Purchase Invoice + Payment Entry
-def create_payout_purchase_invoice(company, beneficiary_doctype, beneficiary, lines, link_fields: dict, submit=True):
+def create_payout_purchase_invoice(company, beneficiary_doctype, beneficiary, lines, link_fields: dict, submit=True, settlement=None):
 	"""lines: [(description, amount, share_row)]. TDS is computed by ERPNext from the beneficiary's Tax Withholding Category."""
 	s = frappe.get_cached_doc("DSA Settings")
 	cfg = company_config(company)
@@ -157,23 +374,38 @@ def create_payout_purchase_invoice(company, beneficiary_doctype, beneficiary, li
 						 "cost_center": cfg.cost_center, **link_fields,
 						 "items": [{"item_code": s.payout_item, "qty": 1, "rate": amt, "cost_center": cfg.cost_center,
 									"expense_account": cfg.commission_expense_account, "description": desc} for desc, amt, _row in lines]})
-	if s.payout_tds_enabled and b.tax_withholding_category:
+	payable = {"DSA Entity": cfg.franchise_payable_account, "DSA Agent": cfg.agent_payable_account}.get(beneficiary_doctype)
+	if payable:
+		pi.credit_to = payable
+	category, group = frappe.db.get_value("Supplier", b.supplier, ["tax_withholding_category", "tax_withholding_group"])
+	if b.tax_withholding_category and b.tax_withholding_category != category:
+		frappe.throw(_("Reconcile the beneficiary and Supplier withholding categories before payout."))
+	if category or group:
+		if not s.payout_tds_enabled:
+			frappe.throw(_("Review payout TDS settings before invoicing a Supplier configured for withholding."))
 		pi.apply_tds = 1
-		pi.tax_withholding_category = b.tax_withholding_category
+	expected = None
+	if settlement and settlement.get("apply_input_gst"):
+		from .purchase_gst import prepare_invoice
+		expected = prepare_invoice(pi, settlement, cfg)
+		supplier_gstin = pi.tax_id
 	pi.insert(ignore_permissions=True)
+	if expected:
+		if pi.tax_id != supplier_gstin:
+			frappe.throw(_("Check the Supplier tax ID against its reviewed GST registration."))
+		from .purchase_gst import verify_invoice
+		verify_invoice(pi, expected)
 	if submit:
 		pi.submit()
+		if expected:
+			verify_invoice(pi, expected)
 	return pi.name
 
 
 def pay_purchase_invoice(pi_name, amount, company, mode_of_payment, reference_no, reference_date, posting_date, link_fields: dict):
-	"""Payment Entry against a Purchase Invoice for `amount` (capped to ERPNext's own outstanding)."""
+	"""Allocate exactly the requested amount or reject the transaction."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
-	pi = frappe.db.get_value("Purchase Invoice", pi_name, ["docstatus", "outstanding_amount", "company"], as_dict=True)
-	if pi.docstatus != 1 or pi.company != company:
-		frappe.throw(_("Purchase Invoice {0} is not a submitted invoice of {1}.").format(pi_name, company), frappe.ValidationError)
-	if flt(amount) <= 0 or flt(amount) > flt(pi.outstanding_amount) + 0.005:
-		frappe.throw(_("Payment {0} exceeds the invoice outstanding {1}.").format(amount, pi.outstanding_amount), frappe.ValidationError)
+	amount = payment_amount("Purchase Invoice", pi_name, company, amount, link_fields)
 	pe = get_payment_entry("Purchase Invoice", pi_name, party_amount=amount)
 	pe.mode_of_payment, pe.posting_date = mode_of_payment, posting_date
 	pe.reference_no, pe.reference_date = reference_no, reference_date
@@ -181,6 +413,7 @@ def pay_purchase_invoice(pi_name, amount, company, mode_of_payment, reference_no
 		pe.set(k, v)
 	pe.insert(ignore_permissions=True)
 	pe.submit()
+	verify_allocation(pe, pi_name, amount)
 	return pe.name
 
 
@@ -213,7 +446,10 @@ def create_credit_note(commission: str, amount: float, reason: str, link_batch: 
 	if not si:
 		frappe.throw(_("Commission has no Sales Invoice to credit."), frappe.ValidationError)
 	ret = make_return_doc("Sales Invoice", si)
-	line = next((i for i in ret.items if commission in (i.description or "")), ret.items[0])
+	lines = [i for i in ret.items if commission in (i.description or "").split()]
+	if len(lines) != 1:
+		frappe.throw(_("Cannot uniquely identify the commission line to credit."))
+	line = lines[0]
 	line.qty, line.rate = -1, amount
 	ret.items = [line]
 	ret.dsa_commission_invoice = link_batch or frappe.db.get_value("DSA Commission", commission, "commission_invoice")

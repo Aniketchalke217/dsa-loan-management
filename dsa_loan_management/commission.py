@@ -8,6 +8,7 @@ from frappe.utils import flt, getdate, nowdate
 from dsa_loan_management.notifications import notify
 from dsa_loan_management.utils import finance
 
+INACTIVE = ("Cancelled", "Superseded")
 SHARE_RULE_TYPES = ("Franchise Share", "DSA Override", "Employee Commission", "Agent Commission")
 RULE_FIELDS = ["name", "rule_type", "is_active", "priority", "lender", "loan_product", "lender_loan_product", "business_model",
 			   "commission_arrangement", "valid_from", "valid_to", "calculation_type", "value", "calculation_base",
@@ -69,14 +70,10 @@ def resolve_beneficiary(rule, app):
 
 def active_commission(disbursement: str):
 	"""The latest live (non-cancelled, non-superseded) calculation for a disbursement."""
-	rows = frappe.get_all(
-		"DSA Commission",
-		filters={"disbursement": disbursement, "status": ("not in", ["Cancelled", "Superseded"])},
-		fields=["name"],
-		order_by="version desc",
-		limit=1,
-	)
-	return rows[0].name if rows else None
+	return frappe.db.get_value("DSA Commission",
+		{"disbursement": disbursement, "status": ("not in", INACTIVE)}, "name",
+		order_by="version desc", for_update=True)
+
 
 
 def create_commission_for_disbursement(disbursement: str, supersedes: str | None = None):
@@ -89,7 +86,7 @@ def create_commission_for_disbursement(disbursement: str, supersedes: str | None
 	existing = active_commission(disbursement)
 	if existing and not supersedes:
 		return existing
-	if supersedes and existing and existing != supersedes:
+	if supersedes and existing:
 		frappe.throw(_("Disbursement {0} already has a live commission {1}.").format(disbursement, existing), frappe.ValidationError)
 	d = frappe.get_doc("DSA Loan Disbursement", disbursement)
 	if d.docstatus != 1:
@@ -103,7 +100,11 @@ def create_commission_for_disbursement(disbursement: str, supersedes: str | None
 		   "commission_arrangement": arrangement}
 	on = getdate(d.disbursement_date or nowdate())
 	rules = frappe.get_all("DSA Commission Rule", filters={"is_active": 1}, fields=RULE_FIELDS)
-	main = finance.select_rule([r for r in rules if r.rule_type == "Lender Commission"], ctx, on)
+	try:
+		main = finance.select_rule([r for r in rules if r.rule_type == "Lender Commission"], ctx, on)
+		share_rules = finance_select_share_rules(rules, ctx, on)
+	except ValueError as exc:
+		return _fail(disbursement, str(exc), app)
 	if not main:
 		return _fail(disbursement, _("No active Lender Commission rule matches disbursement {0} ({1}, {2}).").format(disbursement, d.lender, loan_product), app)
 	main = frappe._dict(main)
@@ -117,22 +118,32 @@ def create_commission_for_disbursement(disbursement: str, supersedes: str | None
 	recv_type = app.commission_receiver_type or "DSA Entity"
 	recv = app.commission_receiver or app.business_owner
 	receiver_entity = recv if recv_type == "DSA Entity" else app.business_owner
-	company = frappe.db.get_value("DSA Entity", receiver_entity, "company") or s.default_company
+	company = frappe.db.get_value("DSA Entity", receiver_entity, "company") if receiver_entity else None
+	if not company:
+		return _fail(disbursement, _("Map a company on the commission receiver before accrual."), app)
 	gst_applicable = bool(s.gst_enabled and main.gst_applicable)
 	try:
-		gst_rate = accounting.gst_rate_for(company) if gst_applicable else 0.0
+		gst_rate, gst, details = 0.0, 0.0, {}
+		if gst_applicable:
+			branch = frappe.db.get_value("DSA Application Bank Link", d.bank_link, "lender_branch")
+			gst_rate, gst, details = accounting.commission_gst(s, company, d.lender, on, gross, app.assigned_unit, branch)
 	except frappe.ValidationError as e:
 		return _fail(disbursement, str(e), app)
-	gst = finance.apply_tax(gross, gst_rate) if gst_applicable else 0.0
 	tds = finance.apply_tax(gross, main.tds_percent) if (s.tds_enabled and main.tds_applicable) else 0.0
 
 	shares = []
-	for r in finance_select_share_rules(rules, ctx, on):
+	for r in share_rules:
 		r = frappe._dict(r)
 		ben = resolve_beneficiary(r, app)
 		if not ben:
 			continue
 		base = gross if r.calculation_base == "Gross Commission" else d.amount
+		share_slabs = [x.as_dict() for x in frappe.get_doc("DSA Commission Rule", r.name).slabs]
+		tier = finance.pick_slab(share_slabs, d.amount)
+		if share_slabs and not tier:
+			return _fail(disbursement, _("No slab covers the disbursement for {0}.").format(r.name), app)
+		if tier:
+			r.calculation_type, r.value = tier["calculation_type"], tier["value"]
 		amt = finance.calc_commission(base, r.calculation_type, r.value, r.min_commission, r.max_commission)
 		if amt > 0:
 			shares.append({"share_type": r.rule_type, "beneficiary_doctype": ben[0], "beneficiary": ben[1], "rule": r.name,
@@ -154,7 +165,7 @@ def create_commission_for_disbursement(disbursement: str, supersedes: str | None
 		"loan_product": loan_product, "status": "Accrued", "rule": main.name, "calculation_type": ctype, "rule_value": cvalue,
 		"commission_basis": main.calculation_base, "slab_snapshot": json.dumps(snapshot["slab"]) if slab else None,
 		"rule_snapshot": json.dumps(snapshot, default=str), "calculation_date": nowdate(), "disbursed_amount": d.amount,
-		"gross_commission": gross, "gst_applicable": 1 if gst_applicable else 0, "gst_rate": gst_rate, "gst_amount": gst,
+		"gross_commission": gross, "gst_applicable": 1 if gst_applicable else 0, "gst_rate": gst_rate, "gst_amount": gst, **details,
 		"invoice_total": gross + gst, "tds_amount": tds, "adjustment_amount": 0, "received_amount": 0, "tds_deducted": 0,
 		"outstanding_amount": gross + gst, "business_owner": app.business_owner, "operating_entity": app.operating_entity,
 		"commission_receiver_entity": receiver_entity, "commission_receiver_type": recv_type, "commission_receiver": recv,
@@ -193,9 +204,9 @@ def finance_select_share_rules(rules, ctx, on):
 
 def cancel_commission(name: str, reason: str):
 	com = frappe.get_doc("DSA Commission", name)
-	if com.status == "Cancelled":
+	if com.status in INACTIVE:
 		return
-	if com.status != "Accrued" or flt(com.received_amount) or any(flt(s.paid_amount) for s in com.shares):
+	if com.status != "Accrued" or com.commission_invoice or com.sales_invoice or flt(com.received_amount) or any(flt(s.paid_amount) or s.settlement_reference for s in com.shares):
 		frappe.throw(_("Commission {0} has settlements/invoice and cannot be cancelled directly.").format(name), frappe.ValidationError)
 	led = frappe.get_all("DSA Commission Ledger", filters={"commission": name, "entry_type": ("!=", "Reversal")},
 						 fields=["ledger_type", "party_doctype", "party", "debit", "credit", "share_row", "name"])
@@ -215,18 +226,25 @@ def _reverse_operational(com, reason: str):
 				share_row=r.share_row, remarks=reason, disbursement=com.disbursement)
 
 
-def supersede_and_recreate(disbursement: str, reason: str):
+def supersede_and_recreate(disbursement: str, reason: str, *, expected_commission: str | None = None):
 	"""Replace the live calculation of a disbursement with a fresh one (new version). Only allowed before invoicing /
-	receipts. The old version is kept as an immutable Superseded snapshot with the operational ledger reversed."""
+	receipts. Pass the reviewed commission ID on retries to avoid replacing its successor.
+	The old version is kept as a Superseded snapshot with the operational ledger reversed."""
 	if not reason:
 		frappe.throw(_("A reason is required to supersede a commission."), frappe.ValidationError)
 	frappe.db.get_value("DSA Loan Disbursement", disbursement, "name", for_update=True)
 	old = active_commission(disbursement)
+	if expected_commission and old != expected_commission:
+		frappe.throw(_("The commission has changed. Review the current version before recalculating."),
+			frappe.TimestampMismatchError)
 	if not old:
 		return {"old": None, "new": create_commission_for_disbursement(disbursement)}
-	com = frappe.get_doc("DSA Commission", old)
+	frappe.db.get_value("DSA Commission", old, "name", for_update=True)
+	if frappe.db.get_value("DSA Commission Adjustment", {"commission": old, "docstatus": 1}, "name", for_update=True):
+		frappe.throw(_("Resolve submitted adjustments before recalculating a commission."))
+	com = frappe.get_doc("DSA Commission", old, for_update=True)
 	if (com.status != "Accrued" or com.sales_invoice or com.commission_invoice or flt(com.received_amount)
-			or flt(com.tds_deducted) or any(flt(s.paid_amount) for s in com.shares)):
+			or flt(com.tds_deducted) or any(flt(s.paid_amount) or s.settlement_reference for s in com.shares)):
 		frappe.throw(_("Commission {0} is not an un-invoiced, unpaid accrual and cannot be superseded.").format(old), frappe.ValidationError)
 	frappe.db.savepoint("dsa_commission_supersede")
 	_reverse_operational(com, reason)
@@ -244,14 +262,18 @@ def supersede_and_recreate(disbursement: str, reason: str):
 
 def post_adjustment(commission: str, amount: float, reason: str, share_row: str | None = None):
 	"""Signed adjustment: positive increases what is owed, negative reduces it (e.g. clawback)."""
-	com = frappe.get_doc("DSA Commission", commission)
-	if com.status == "Cancelled" or not reason or not amount:
-		frappe.throw(_("A reason and a non-zero amount on a live commission are required."), frappe.ValidationError)
+	com = frappe.get_doc("DSA Commission", commission, for_update=True)
 	amount = finance.money(amount)
+	if com.status in INACTIVE or not reason or not amount:
+		frappe.throw(_("A reason and a non-zero amount on a live commission are required."), frappe.ValidationError)
+	if flt(com.dsa_retained_amount) + (-amount if share_row else amount) < -0.005:
+		frappe.throw(_("Adjustment would allocate more than the gross commission."))
 	if share_row:
 		row = next((s for s in com.shares if s.name == share_row), None)
 		if not row:
 			frappe.throw(_("Share row not found."), frappe.ValidationError)
+		if row.settlement_reference:
+			frappe.throw(_("Resolve the open settlement before adjusting this share."))
 		if row.amount + amount < row.paid_amount - 0.005:
 			frappe.throw(_("Adjustment would reduce the share below the amount already paid."), frappe.ValidationError)
 		new_amt = row.amount + amount
@@ -260,8 +282,14 @@ def post_adjustment(commission: str, amount: float, reason: str, share_row: str 
 		_ledger(commission, nowdate(), "Payable", "Adjustment", row.beneficiary_doctype, row.beneficiary,
 				debit=-amount if amount < 0 else 0, credit=amount if amount > 0 else 0, share_row=row.name, remarks=reason,
 				disbursement=com.disbursement)
-		frappe.db.set_value("DSA Commission", commission, "dsa_retained_amount", flt(com.dsa_retained_amount) - amount)
+		field = {"Franchise Share": "franchise_share_total", "Agent Commission": "agent_share_total",
+				 "Employee Commission": "employee_share_total", "DSA Override": "dsa_override_total"}[row.share_type]
+		frappe.db.set_value("DSA Commission", commission, {
+			field: finance.money(flt(com.get(field)) + amount),
+			"dsa_retained_amount": finance.money(flt(com.dsa_retained_amount) - amount)})
 	else:
+		if com.commission_invoice or com.gst_applicable or com.tds_amount:
+			frappe.throw(_("Review the invoice batch and statutory amounts before changing gross commission."))
 		new_total = flt(com.invoice_total) + amount
 		if new_total < flt(com.received_amount) + flt(com.tds_deducted) - 0.005:
 			frappe.throw(_("Adjustment would reduce the receivable below what is already received."), frappe.ValidationError)

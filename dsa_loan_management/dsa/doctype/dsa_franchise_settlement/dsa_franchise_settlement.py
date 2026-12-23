@@ -16,30 +16,42 @@ class DSAFranchiseSettlement(Document):
 	"""Controlled settlement of franchise commission shares: eligible shares - approved clawbacks - other approved
 	deductions; TDS computed by ERPNext on the Purchase Invoice; partial payments via ERPNext Payment Entries."""
 
+	def before_save(self):
+		accounting.guard_approval_save(self)
+
 	def validate(self):
+		from dsa_loan_management.purchase_gst import preview
+
 		if getdate(self.period_to) < getdate(self.period_from):
 			frappe.throw(_("Period To precedes Period From."), frappe.ValidationError)
 		if frappe.db.get_value("DSA Entity", self.franchise_entity, "entity_type") != "Franchise":
 			frappe.throw(_("The settlement beneficiary must be a Franchise entity."), frappe.ValidationError)
 		if not self.items:
 			frappe.throw(_("Fetch or add eligible shares."), frappe.ValidationError)
+		if len({it.share_row for it in self.items}) != len(self.items):
+			frappe.throw(_("A franchise share may appear only once per settlement."))
+		requires_receipt = frappe.get_cached_doc("DSA Settings").payout_requires_receipt
 		g = cb = oth = 0.0
 		for it in self.items:
 			sh = frappe.db.get_value("DSA Commission Share", {"parent": it.commission, "name": it.share_row},
-									 ["beneficiary_doctype", "beneficiary", "share_type", "amount", "paid_amount", "status", "settlement_reference"], as_dict=True)
-			c = frappe.db.get_value("DSA Commission", it.commission, ["company", "status", "application"], as_dict=True)
+									 ["beneficiary_doctype", "beneficiary", "share_type", "amount", "paid_amount", "status", "settlement_reference"], as_dict=True, for_update=True)
+			c = frappe.db.get_value("DSA Commission", it.commission, ["company", "status", "application", "received_amount", "tds_deducted", "invoice_total"], as_dict=True, for_update=True)
 			if not sh or (sh.beneficiary_doctype, sh.beneficiary) != ("DSA Entity", self.franchise_entity) or sh.share_type != "Franchise Share":
 				frappe.throw(_("Row {0}: not a Franchise Share of {1}.").format(it.idx, self.franchise_entity), frappe.ValidationError)
-			if c.company != self.company or c.status == "Cancelled":
+			if c.company != self.company or c.status in commission.INACTIVE:
 				frappe.throw(_("Row {0}: commission belongs to another company or is cancelled.").format(it.idx), frappe.ValidationError)
 			if self.status in ("Draft", "Pending Approval") and sh.settlement_reference and sh.settlement_reference != self.name:
 				frappe.throw(_("Row {0}: share is already in settlement {1}.").format(it.idx, sh.settlement_reference), frappe.ValidationError)
+			if requires_receipt and self.status in ("Draft", "Pending Approval", "Approved"):
+				ratio = (flt(c.received_amount) + flt(c.tds_deducted)) / flt(c.invoice_total) if c.invoice_total else 0
+				if flt(it.gross_share) > finance.releasable_amount(sh.amount, sh.paid_amount, ratio) + TOL:
+					frappe.throw(_("Row {0}: franchise share exceeds lender receipts.").format(it.idx))
 			it.application = c.application
 			if flt(it.gross_share) <= 0 or flt(it.gross_share) > flt(sh.amount) - flt(sh.paid_amount) + TOL:
 				frappe.throw(_("Row {0}: eligible share exceeds what is outstanding on the share.").format(it.idx), frappe.ValidationError)
 			if flt(it.other_deduction) < 0 or flt(it.clawback_deduction) < 0:
 				frappe.throw(_("Row {0}: deductions cannot be negative.").format(it.idx), frappe.ValidationError)
-			it.net_amount = round(flt(it.gross_share) - flt(it.clawback_deduction) - flt(it.other_deduction), 2)
+			it.net_amount = accounting.currency(flt(it.gross_share) - flt(it.clawback_deduction) - flt(it.other_deduction))
 			if it.net_amount < -TOL:
 				frappe.throw(_("Row {0}: deductions exceed the eligible share.").format(it.idx), frappe.ValidationError)
 			if it.clawback:
@@ -54,10 +66,11 @@ class DSAFranchiseSettlement(Document):
 			g += flt(it.gross_share); cb += flt(it.clawback_deduction); oth += flt(it.other_deduction)
 		self.receiver_entity = frappe.db.get_value("DSA Commission", self.items[0].commission, "commission_receiver_entity")
 		self.gross_share, self.clawback_deductions, self.other_deductions = g, cb, oth
-		self.net_before_tds = round(g - cb - oth, 2)
+		self.net_before_tds = accounting.currency(g - cb - oth)
 		if self.status in ("Draft", "Pending Approval"):
 			self.net_payable = self.net_before_tds
 			self.outstanding_amount = self.net_before_tds
+		preview(self)
 
 	@frappe.whitelist()
 	def fetch_eligible(self):
@@ -67,7 +80,7 @@ class DSAFranchiseSettlement(Document):
 		shares = frappe.db.sql("""select s.name share_row, s.parent commission, s.amount, s.paid_amount, c.received_amount, c.tds_deducted, c.invoice_total
 			from `tabDSA Commission Share` s join `tabDSA Commission` c on c.name = s.parent
 			where s.beneficiary_doctype='DSA Entity' and s.beneficiary=%s and s.share_type='Franchise Share'
-			and s.status in ('Accrued','Partially Paid') and ifnull(s.settlement_reference,'')='' and c.company=%s and c.status!='Cancelled'
+			and s.status in ('Accrued','Partially Paid') and ifnull(s.settlement_reference,'')='' and c.company=%s and c.status not in ('Cancelled','Superseded')
 			and c.calculation_date between %s and %s""", (self.franchise_entity, self.company, self.period_from, self.period_to), as_dict=True)
 		rows = []
 		for r in shares:
@@ -114,22 +127,27 @@ class DSAFranchiseSettlement(Document):
 		"""Reserve shares under lock, create + submit the Purchase Invoice (TDS by ERPNext), update statuses. Idempotent."""
 		assert_role(*PREPARE, *APPROVE)
 		frappe.has_permission(self.doctype, "read", self, throw=True)
+		frappe.db.get_value(self.doctype, self.name, "name", for_update=True)
+		self.reload()
 		if self.status != "Approved":
 			frappe.throw(_("Approve the settlement before generating the invoice."), frappe.ValidationError)
 		for it in self.items:
-			frappe.db.get_value("DSA Commission", it.commission, "name", for_update=True)
-			sh = frappe.db.get_value("DSA Commission Share", it.share_row, ["settlement_reference", "status"], as_dict=True)
-			if sh.settlement_reference and sh.settlement_reference != self.name or sh.status in ("Paid", "Cancelled"):
+			if frappe.db.get_value("DSA Commission", it.commission, "status", for_update=True) in commission.INACTIVE:
+				frappe.throw(_("Commission is no longer active."))
+			sh = frappe.db.get_value("DSA Commission Share", it.share_row, ["settlement_reference", "status"], as_dict=True, for_update=True)
+			if sh.settlement_reference and sh.settlement_reference != self.name or sh.status in ("Paid", *commission.INACTIVE):
 				frappe.throw(_("Share {0} is no longer available.").format(it.share_row), frappe.ValidationError)
+		self.validate()
 		lines = [(f"Franchise commission share {i.commission} / {i.application}" + (f" less clawback {i.clawback}" if i.clawback else ""), flt(i.net_amount), i.share_row)
 				 for i in self.items if flt(i.net_amount) > 0]
 		if not lines:
 			frappe.throw(_("Nothing payable after deductions."), frappe.ValidationError)
 		pi_name = accounting.create_payout_purchase_invoice(self.company, "DSA Entity", self.franchise_entity, lines,
-															{"dsa_franchise_settlement": self.name})
-		pi = frappe.db.get_value("Purchase Invoice", pi_name, ["net_total", "grand_total", "outstanding_amount"], as_dict=True)
-		tds = round(flt(pi.net_total) - flt(pi.grand_total), 2) if flt(pi.net_total) > flt(pi.grand_total) else 0.0
-		self.db_set({"purchase_invoice": pi_name, "tds_amount": tds, "net_payable": pi.grand_total, "outstanding_amount": pi.outstanding_amount,
+															{"dsa_franchise_settlement": self.name}, settlement=self)
+		pi = frappe.get_doc("Purchase Invoice", pi_name)
+		tds = accounting.currency(sum(abs(flt(t.tax_amount_after_discount_amount)) for t in pi.taxes
+									  if t.is_tax_withholding_account and t.add_deduct_tax == "Deduct"))
+		self.db_set({"purchase_invoice": pi_name, "tds_amount": tds, "net_payable": accounting.invoice_due(pi), "outstanding_amount": pi.outstanding_amount,
 					 "status": "Invoiced"})
 		for it in self.items:
 			frappe.db.set_value("DSA Commission Share", it.share_row, {"status": "In Settlement", "settlement_reference": self.name,
@@ -145,7 +163,10 @@ class DSAFranchiseSettlement(Document):
 		if self.status not in ("Invoiced", "Partially Paid"):
 			frappe.throw(_("Payments can be recorded only against an invoiced settlement."), frappe.ValidationError)
 		frappe.db.get_value("DSA Franchise Settlement", self.name, "name", for_update=True)
-		amount = flt(amount)
+		self.reload()
+		if self.status not in ("Invoiced", "Partially Paid") or any(p.reference_no == reference_no for p in self.payments):
+			frappe.throw(_("Settlement is already paid or payment reference was used."))
+		amount = accounting.currency(amount)
 		pe = accounting.pay_purchase_invoice(self.purchase_invoice, amount, self.company, mode_of_payment, reference_no,
 											 reference_date or nowdate(), payment_date or nowdate(), {"dsa_franchise_settlement": self.name})
 		self._sync_after_payment(pe, amount, payment_date or nowdate(), reference_no)
@@ -154,27 +175,28 @@ class DSAFranchiseSettlement(Document):
 	def _sync_after_payment(self, pe, amount, pdate, ref):
 		"""Allocate cumulative payments to share rows by ratio of net payable. Using cumulative ratios means partial payments
 		always add up exactly to the settled share (the final payment absorbs rounding)."""
-		pi = frappe.db.get_value("Purchase Invoice", self.purchase_invoice, ["outstanding_amount", "grand_total"], as_dict=True)
-		net_payable = flt(pi.grand_total) or 1.0
+		pi = frappe.db.get_value("Purchase Invoice", self.purchase_invoice, ["outstanding_amount", "grand_total", "rounded_total"], as_dict=True)
+		net_payable = accounting.invoice_due(pi)
 		prev_paid = sum(flt(p.amount) for p in self.payments)
-		new_paid = prev_paid + flt(amount)
-		fully_paid = flt(pi.outstanding_amount) <= TOL
+		new_paid = accounting.currency(prev_paid + flt(amount))
+		fully_paid = accounting.currency(pi.outstanding_amount) == 0
 		old_ratio = min(prev_paid / net_payable, 1.0)
 		new_ratio = 1.0 if fully_paid else min(new_paid / net_payable, 1.0)
 		self.append("payments", {"payment_entry": pe, "payment_date": pdate, "amount": amount, "reference_no": ref})
 		for it in self.items:
 			sh = frappe.get_doc("DSA Commission Share", it.share_row)
-			d_gross = round(flt(it.gross_share) * new_ratio, 2) - round(flt(it.gross_share) * old_ratio, 2)
-			d_net = round(flt(it.net_amount) * new_ratio, 2) - round(flt(it.net_amount) * old_ratio, 2)
+			d_gross = accounting.currency(accounting.currency(flt(it.gross_share) * new_ratio) - accounting.currency(flt(it.gross_share) * old_ratio))
+			d_net = accounting.currency(accounting.currency(flt(it.net_amount) * new_ratio) - accounting.currency(flt(it.net_amount) * old_ratio))
 			paid = min(flt(sh.paid_amount) + d_gross, flt(sh.amount))
-			out = max(flt(sh.amount) - paid, 0)
+			out = max(accounting.currency(flt(sh.amount) - paid), 0)
 			frappe.db.set_value("DSA Commission Share", sh.name, {
 				"paid_amount": paid, "outstanding_amount": out,
-				"status": "In Settlement" if not fully_paid else ("Paid" if out <= TOL else "Partially Paid"),
+				"status": "In Settlement" if not fully_paid else ("Paid" if out <= 0 else "Partially Paid"),
 				"settlement_reference": None if fully_paid else self.name})
 			if d_net:
 				commission._ledger(it.commission, pdate, "Payable", "Settlement", "DSA Entity", self.franchise_entity, debit=d_net,
 								   share_row=it.share_row, ref=("DSA Franchise Settlement", self.name), remarks=f"Franchise payout {ref}")
+		self.net_payable = net_payable
 		self.paid_amount = new_paid
 		self.outstanding_amount = pi.outstanding_amount
 		self.status = "Paid" if fully_paid else "Partially Paid"

@@ -1,13 +1,18 @@
 import frappe
 from frappe import _
 
-from dsa_loan_management import attribution, customers
+from dsa_loan_management import attribution, customers, qualification, engagement
 
 
 def stamp_lead_or_deal(doc, method=None):
 	if doc.is_new():
 		if doc.doctype == "CRM Deal" and doc.get("lead") and frappe.db.exists("CRM Lead", doc.lead):
 			lead = frappe.get_doc("CRM Lead", doc.lead)
+			lead.check_permission("read")
+			if lead.get("dsa_assigned_unit") and lead.status not in ("Qualified", "Converted"):
+				frappe.throw(_("Qualify the DSA lead before creating a deal."))
+			for key in qualification.AUDIT:
+				doc.set(key, lead.get(key))
 			attribution.copy_origin(lead, doc)
 			for fn in ("dsa_business_owner", "dsa_operating_entity", "dsa_assigned_unit", "dsa_assigned_employee"):
 				doc.set(fn, doc.get(fn) or lead.get(fn))
@@ -16,11 +21,19 @@ def stamp_lead_or_deal(doc, method=None):
 
 def validate_lead(doc, method=None):
 	attribution.assert_origin_unchanged(doc)
+	attribution.complete_scope(doc)
+	engagement.stamp_contact(doc)
+	qualification.validate(doc)
 	_check_duplicate(doc)
 
 
 def validate_deal(doc, method=None):
+	old = doc.get_doc_before_save()
+	for key in qualification.AUDIT:
+		if old or not doc.get("lead"):
+			doc.set(key, old.get(key) if old else None)
 	attribution.assert_origin_unchanged(doc)
+	attribution.complete_scope(doc)
 
 
 def _check_duplicate(doc):
@@ -59,6 +72,20 @@ def guard_dsa_voucher_cancel(doc, method=None):
 def sales_invoice_on_submit(doc, method=None):
 	if doc.get("dsa_commission_invoice") and not doc.get("is_return"):
 		from dsa_loan_management.dsa.doctype.dsa_commission_invoice.dsa_commission_invoice import mark_invoiced
+		from dsa_loan_management import accounting
+
+		batch = frappe.db.get_value("DSA Commission Invoice", doc.dsa_commission_invoice,
+			["sales_invoice", "status", "company", "lender", "total_gst", "total_commission"], as_dict=True, for_update=True)
+		if (not batch or batch.status not in ("Approved", "Invoice Drafted")
+				or (batch.sales_invoice and batch.sales_invoice != doc.name)
+				or batch.company != doc.company
+				or frappe.db.get_value("DSA Lender", batch.lender, "customer") != doc.customer
+				or accounting.currency(batch.total_gst) != accounting.currency(doc.total_taxes_and_charges)
+				or accounting.currency(batch.total_commission) != accounting.currency(doc.net_total)):
+			frappe.throw(_("Sales Invoice must match the approved lender, company, commission and taxes."))
+		approved = frappe.get_doc("DSA Commission Invoice", doc.dsa_commission_invoice)
+		accounting.check_sales_registration(doc, approved)
+		accounting.validate_gst_invoice(doc, *accounting.batch_gst(approved, accounting.company_config(batch.company)))
 		frappe.db.set_value("DSA Commission Invoice", doc.dsa_commission_invoice, "sales_invoice", doc.name)
 		mark_invoiced(doc.dsa_commission_invoice)
 

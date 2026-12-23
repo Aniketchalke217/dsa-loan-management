@@ -12,7 +12,8 @@ class TestBusinessModels(DSATestCase):
 		self.dsa, self.fr = fx.make_entity("DSA"), fx.make_entity("Franchise")
 
 	def unit(self, **kw):
-		return fx.make_unit(kw.pop("entity"), kw.pop("unit_type", "Branch"), **kw)
+		entity = kw.pop("entity")
+		return fx.make_unit(entity, kw.pop("unit_type", "Branch"), fx.make_unit(entity), **kw)
 
 	def test_three_models_derive_and_validate(self):
 		m1 = self.unit(entity=self.dsa, business_owner=self.dsa.name, operating_entity=self.dsa.name)
@@ -110,7 +111,7 @@ class TestAutomation(DSATestCase):
 
 	def test_reminder_deduplication_cooldown_and_cap(self):
 		frappe.db.set_single_value("DSA Settings", {"reminder_cooldown_days": 3, "reminder_max_count": 2})
-		ref = "DSA-APP-TEST-" + fx.uid()
+		ref = fx.make_application(self.u1, self.e1, fx.make_product(), fx.make_customer(owner=self.e1.name)).name
 		self.assertTrue(automation.should_remind("docs", "DSA Loan Application", ref))
 		self.assertFalse(automation.should_remind("docs", "DSA Loan Application", ref))  # same day -> suppressed
 		frappe.db.set_value("DSA Automation Log", f"remind::docs::DSA Loan Application::{ref}", "last_attempt_on", "2000-01-01 00:00:00")
@@ -123,7 +124,7 @@ class TestAutomation(DSATestCase):
 		key = "commission::TEST-" + fx.uid()
 		for _i in range(automation.MAX_ATTEMPTS):
 			self.assertTrue(automation.may_retry(key))
-			automation.record_failure(key, "commission", "DSA Loan Disbursement", "X", "boom")
+			automation.record_failure(key, "commission", "DSA Entity", self.e1.name, "boom")
 		self.assertFalse(automation.may_retry(key))
 		self.assertEqual(frappe.db.get_value("DSA Automation Log", key, "status"), "Gave Up")
 
@@ -146,12 +147,17 @@ class TestAutomation(DSATestCase):
 		L1, L2 = fx.make_lender(), fx.make_lender()
 		l1, l2 = fx.make_link(app, L1, fx.make_lender_product(L1, p)), fx.make_link(app, L2, fx.make_lender_product(L2, p))
 		fx.submit_link(l1); fx.submit_link(l2)
+		frappe.db.set_value("DSA Application Bank Link", l1.name, "submission_date", "2019-12-31")
 		s1 = frappe.get_doc({"doctype": "DSA Loan Sanction", "bank_link": l1.name, "sanction_reference": "S", "sanction_date": "2020-01-01", "valid_till": "2020-02-01",
-							 "sanctioned_amount": 100000, "interest_rate": 8, "tenure_months": 12, "sanction_letter": "/private/files/s.pdf"}).insert(); s1.submit()
+							 "sanctioned_amount": 100000, "interest_rate": 8, "tenure_months": 12, "sanction_letter": fx.private_pdf("s")}).insert(); s1.submit()
 		tasks.expire_sanctions()
 		self.assertEqual(frappe.db.get_value("DSA Loan Sanction", s1.name, "status"), "Expired")
 		self.assertEqual(frappe.db.get_value("DSA Application Bank Link", l1.name, "status"), "Withdrawn")
 		self.assertEqual(frappe.db.get_value("DSA Application Bank Link", l2.name, "status"), "Submitted")
+
+
+class TestInstallation(DSATestCase):
+	"""Setup commits, so run it without the automation class company fixtures."""
 
 	def test_idempotent_setup(self):
 		from dsa_loan_management.setup import install

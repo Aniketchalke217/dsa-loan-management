@@ -55,7 +55,7 @@ def discover(company):
 	tds = acc({"root_type": "Asset"}, "%TDS Receivable%") or acc({"root_type": "Asset"}, "%TDS%")
 	bank = c.default_bank_account or acc({"account_type": "Bank"})
 	charges = acc({"root_type": "Expense"}, "%Bank Charges%")
-	template = frappe.db.get_value("Sales Taxes and Charges Template", {"company": company, "disabled": 0}, "name")
+	template = frappe.db.get_value("Sales Taxes and Charges Template", {"company": company, "disabled": 0, "is_default": 1}, "name")
 	return dict(cost_center=c.cost_center, income=income, expense=expense, tds=tds, bank=bank, charges=charges, template=template)
 
 

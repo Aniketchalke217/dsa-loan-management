@@ -39,6 +39,8 @@ class DSARiskAssessment(Document):
 	def before_submit(self):
 		if not frappe.has_permission(self.doctype, "submit", self):
 			frappe.throw(_("Only authorised credit approvers can submit."), frappe.PermissionError)
+		if frappe.db.get_value("DSA Loan Application", self.application, "status", for_update=True) != "Risk Assessment":
+			frappe.throw(_("Reopen Risk Assessment before submitting a new decision."))
 		if self.internal_decision == "Approved":
 			if self.eligibility_result == "Not Eligible":
 				frappe.throw(_("Application is Not Eligible per risk model; it cannot be approved. Reject or refer back."),
@@ -48,7 +50,7 @@ class DSARiskAssessment(Document):
 			if not self.credit_report:
 				frappe.throw(_("A credit bureau report is required before approval."), frappe.ValidationError)
 		other = frappe.db.get_value("DSA Risk Assessment", {"application": self.application, "docstatus": 1,
-									"internal_decision": ("in", ("Approved", "Rejected")), "name": ("!=", self.name)}, "name")
+									"internal_decision": "Approved", "name": ("!=", self.name)}, "name", for_update=True)
 		if other:
 			frappe.throw(_("A final decision {0} already exists. Cancel it first.").format(other), frappe.ValidationError)
 
@@ -64,11 +66,19 @@ class DSARiskAssessment(Document):
 			workflow.transition(self.application, "Document Collection", "Referred back: " + (self.decision_reason or ""),
 								extra={"internal_approval_status": "Pending"})
 
-	def on_cancel(self):
-		status = frappe.db.get_value("DSA Loan Application", self.application, "status")
+	def before_cancel(self):
+		status = frappe.db.get_value("DSA Loan Application", self.application, "status", for_update=True)
 		if status in ("Lender Submission", "Sanctioned", "Agreement Processing", "Ready for Disbursement",
 					  "Partially Disbursed", "Disbursed", "Closed"):
 			frappe.throw(_("Cannot cancel an assessment after lender submission has started."), frappe.ValidationError)
+		if status == "On Hold":
+			frappe.throw(_("Resume the application before cancelling an assessment."))
 		if status in ("Internally Approved", "Internally Rejected"):
+			if self.internal_decision != status.removeprefix("Internally "):
+				frappe.throw(_("This assessment is not the current decision."))
+			current = frappe.db.get_value("DSA Risk Assessment", {"application": self.application, "docstatus": 1},
+										  "name", order_by="modified desc", for_update=True)
+			if current != self.name:
+				frappe.throw(_("A newer decision exists."))
 			workflow.transition(self.application, "Risk Assessment", "Assessment cancelled",
 								extra={"internal_approval_status": "Pending"})

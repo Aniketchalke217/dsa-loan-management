@@ -1,0 +1,11 @@
+{
+ "doctype": "Report",
+ "name": "DSA GST Invoice Review",
+ "report_name": "DSA GST Invoice Review",
+ "ref_doctype": "DSA GST Registration",
+ "report_type": "Script Report",
+ "module": "DSA",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "roles": [{"role":"Accounts Manager"},{"role":"System Manager"},{"role":"DSA Owner"},{"role":"DSA Admin"},{"role":"Accounts Executive"}]
+}

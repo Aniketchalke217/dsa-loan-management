@@ -71,11 +71,35 @@ def _log(app_name: str, frm: str, to: str, remarks: str | None):
 	row.db_insert()
 
 
+def control_actions(doc):
+	if not doc.has_permission("write"):
+		return []
+	if frappe.session.user != "Administrator" and not set(frappe.get_roles()).intersection(HOLD_CANCEL_ROLES):
+		return []
+	edges = APP_TRANSITIONS.get(doc.status, set())
+	actions = [s for s in ("On Hold", "Cancelled") if s in edges]
+	if doc.status == "On Hold":
+		actions.insert(0, "Resume")
+		if doc.disbursed_amount:
+			actions.remove("Cancelled")
+	return actions
+
+
 def transition(app_name: str, to: str, remarks: str | None = None, system: bool = True, extra: dict | None = None) -> bool:
 	"""Move an application. system=True skips the manual-role check (still enforces the edge map)."""
 	row = frappe.db.get_value("DSA Loan Application", app_name, "status", for_update=True)
 	if row is None:
 		frappe.throw(_("Loan Application {0} not found.").format(app_name))
+	resume = not system and to == "Resume"
+	if resume:
+		if row != "On Hold":
+			frappe.throw(_("Only a held application can resume."))
+		to = frappe.db.get_value("DSA Application Status Log", {"parent": app_name, "to_status": "On Hold"},
+								 "from_status", order_by="idx desc", for_update=True)
+		if "On Hold" not in APP_TRANSITIONS.get(to, set()):
+			frappe.throw(_("No valid previous processing stage was recorded."))
+	if to == "Cancelled" and frappe.db.exists("DSA Loan Disbursement", {"application": app_name, "docstatus": 1}):
+		frappe.throw(_("Cannot cancel a disbursed application."))
 	if row == to:
 		return False
 	if to not in APP_TRANSITIONS.get(row, set()):
@@ -83,13 +107,16 @@ def transition(app_name: str, to: str, remarks: str | None = None, system: bool 
 	if not system:
 		roles = set(frappe.get_roles())
 		allowed = MANUAL_TRANSITIONS.get((row, to))
-		if to in ("On Hold", "Cancelled"):
+		if resume or to in ("On Hold", "Cancelled"):
 			allowed = HOLD_CANCEL_ROLES
 		if not allowed or not (roles & set(allowed)) and frappe.session.user != "Administrator":
 			frappe.throw(_("You are not allowed to change status from {0} to {1}.").format(row, to), frappe.PermissionError)
 		if to == "Cancelled" and not remarks:
 			frappe.throw(_("A reason is required to cancel an application."), frappe.ValidationError)
 	updates = {"status": to, **(extra or {})}
+	if row == "Internally Rejected" and to != "Cancelled":
+		updates.update(internal_approval_status="Pending", internal_approver=None,
+					   internal_approval_date=None, internal_decision_reason=None)
 	if to == "Cancelled":
 		updates["rejection_reason"] = remarks
 	frappe.db.set_value("DSA Loan Application", app_name, updates)

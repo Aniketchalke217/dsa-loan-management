@@ -101,6 +101,27 @@ def apply_current(doc, unit=None, employee=None, only_blank=False, own=None):
 			doc.set(fn, value)
 
 
+def complete_scope(doc) -> list[str]:
+	"""FILL-ONLY completion of current ownership from the assigned unit: business owner / operating entity (and customer relationship
+	owner on applications) are derived when blank. Explicit values are never overwritten. Returns the fields that were filled.
+	Without this, a record created by a script / import / admin session with an assigned unit but no owner fields is invisible to every
+	scoped user (permissions.py filters on those columns)."""
+	m = CURRENT.get(doc.doctype)
+	if not m or not doc.get(m["unit"]):
+		return []
+	own = unit_ownership(doc.get(m["unit"]))
+	if not own:
+		return []
+	filled = []
+	for key, value in (("business_owner", own.get("business_owner")), ("operating_entity", own.get("operating_entity")),
+					   ("relationship_owner", own.get("operating_entity"))):
+		fn = m.get(key)
+		if fn and value and not doc.get(fn):
+			doc.set(fn, value)
+			filled.append(fn)
+	return filled
+
+
 def copy_origin(source, target) -> None:
 	for fn in ORIGIN_FIELDS:
 		if source.get(fn) and not target.get(fn):

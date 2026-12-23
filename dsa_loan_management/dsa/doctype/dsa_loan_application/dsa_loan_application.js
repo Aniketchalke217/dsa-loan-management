@@ -26,10 +26,17 @@ frappe.ui.form.on("DSA Loan Application", {
 				{ fieldname: "assigned_team", label: "Team", fieldtype: "Link", options: "DSA Team" },
 				{ fieldname: "reason", label: "Reason", fieldtype: "Small Text", reqd: 1 }],
 				(v) => call("reassign_application", v, __("Reassigned (origin attribution unchanged)"))), __("Actions"));
-			frm.add_custom_button(__("Put On Hold / Cancel"), () => frappe.prompt([
-				{ fieldname: "status", label: "Status", fieldtype: "Select", options: "On Hold\nCancelled", reqd: 1 },
-				{ fieldname: "reason", label: "Reason", fieldtype: "Small Text", reqd: 1 }],
-				(v) => call("change_application_status", v, __("Status updated"))), __("Actions"));
+			const application = frm.doc.name;
+			frappe.xcall("dsa_loan_management.api.control_actions", { application }).then((actions) => {
+				if (frm.doc.name !== application || frm.doc.status !== s) return;
+				for (const status of actions) {
+					const apply = (reason) => call("change_application_status", { status, reason }, __("Status updated"));
+					const label = status === "Cancelled" ? __("Cancel Application") : __(status);
+					frm.add_custom_button(label, () => status === "Resume" ? apply() : frappe.prompt([
+						{ fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1 }
+					], (v) => apply(v.reason), label), __("Actions"));
+				}
+			});
 		}
 		if (s === "Disbursed") frm.add_custom_button(__("Close Application"), () => call("close_application", {}, __("Closed")), __("Actions"));
 	},

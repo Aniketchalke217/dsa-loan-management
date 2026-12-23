@@ -1,0 +1,22 @@
+{
+ "doctype": "Report",
+ "name": "DSA GST Register",
+ "report_name": "DSA GST Register",
+ "ref_doctype": "GL Entry",
+ "report_type": "Script Report",
+ "module": "DSA",
+ "is_standard": "Yes",
+ "disabled": 0,
+ "add_total_row": 1,
+ "roles": [
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

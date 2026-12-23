@@ -5,6 +5,7 @@ import json
 
 import frappe
 
+from dsa_loan_management import qualification, display, engagement
 from dsa_loan_management.roles import ROLE_PROFILES, ensure_dsa_roles
 
 ORIGIN = [
@@ -44,7 +45,7 @@ def custom_fields():
 	]
 	ref = lambda fn, label, opt: dict(fieldname=fn, label=label, fieldtype="Link", options=opt, read_only=1, no_copy=1, search_index=1)
 	return {
-		"CRM Lead": crm, "CRM Deal": crm, "Customer": cust,
+		"CRM Lead": crm + qualification.fields() + display.crm_fields() + engagement.fields(), "CRM Deal": crm + qualification.fields() + display.crm_fields(), "Customer": cust,
 		"Sales Invoice": [ref("dsa_commission_invoice", "DSA Commission Invoice", "DSA Commission Invoice")],
 		"Purchase Invoice": [ref("dsa_franchise_settlement", "DSA Franchise Settlement", "DSA Franchise Settlement"),
 							 ref("dsa_settlement", "DSA Commission Settlement", "DSA Commission Settlement"),
@@ -131,10 +132,14 @@ def run_setup():
 	ensure_custom_fields()
 	ensure_master_defaults()
 	ensure_crm_permissions()
+	from dsa_loan_management.setup.crm import configure
+	display.configure_titles()
+	configure()
 	ensure_role_profiles()
 	ensure_settings()
-	from dsa_loan_management.setup.dashboards import ensure_dashboards
+	from dsa_loan_management.setup.dashboards import ensure_dashboards, ensure_role_dashboards
 	ensure_dashboards()
+	ensure_role_dashboards()
 	frappe.db.commit()
 
 

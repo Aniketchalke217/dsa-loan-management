@@ -1,0 +1,146 @@
+{
+ "doctype": "DocType",
+ "name": "DSA GST Registration",
+ "module": "DSA",
+ "creation": "2026-12-22 06:43:25.060188",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "engine": "InnoDB",
+ "autoname": "format:DSA-GST-{#####}",
+ "title_field": "party",
+ "show_title_field_in_link": 1,
+ "track_changes": 1,
+ "search_fields": "party,legal_name,gstin,state_code",
+ "fields": [
+  {
+   "fieldname": "party_type",
+   "label": "Party Type",
+   "fieldtype": "Select",
+   "options": "Company\nCustomer\nSupplier",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "party",
+   "label": "ERPNext Party",
+   "fieldtype": "Dynamic Link",
+   "options": "party_type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Registration Review",
+   "fieldtype": "Select",
+   "options": "Pending\nRegistered\nUnregistered",
+   "default": "Pending",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Use Registered or Unregistered only after checking evidence for the applicable period."
+  },
+  {
+   "fieldname": "legal_name",
+   "label": "Legal Name",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "gstin",
+   "label": "GSTIN",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "description": "Enter the issued GSTIN from the registration certificate. Format checks do not verify registration."
+  },
+  {
+   "fieldname": "state_code",
+   "label": "GST State Code",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "billing_address",
+   "label": "Billing Address",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "valid_from",
+   "label": "Effective From",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "valid_to",
+   "label": "Effective Through",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "evidence",
+   "label": "Evidence Reference",
+   "fieldtype": "Small Text",
+   "description": "Reference to a checked certificate, GST portal record or declaration of non-registration."
+  },
+  {
+   "fieldname": "reviewed_by",
+   "label": "Reviewed By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "label": "Reviewed On",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  }
+ ],
+ "field_order": [
+  "party_type",
+  "party",
+  "status",
+  "legal_name",
+  "gstin",
+  "state_code",
+  "billing_address",
+  "valid_from",
+  "valid_to",
+  "evidence",
+  "reviewed_by",
+  "reviewed_on"
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "DSA Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "DSA Owner",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Accounts Executive",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "report": 1
+  }
+ ],
+ "modified": "2026-12-22 06:43:25.060188"
+}

@@ -74,7 +74,7 @@
    "read_only": 1
   },
   {
-   "default": "Manual",
+   "default": "Manual Review",
    "fieldname": "verification_method",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -161,7 +161,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-18 19:21:00.000000",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Document Verification",

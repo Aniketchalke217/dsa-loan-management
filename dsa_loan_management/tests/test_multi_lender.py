@@ -26,7 +26,7 @@ class TestMultiLender(DSATestCase):
 			fx.submit_link(l)
 		a.reload(); a.raise_query("Need ITR")
 		frappe.get_doc({"doctype": "DSA Loan Sanction", "bank_link": b.name, "sanction_reference": "SY", "sanction_date": frappe.utils.nowdate(),
-						"sanctioned_amount": 1500000, "interest_rate": 8, "tenure_months": 240, "sanction_letter": "/private/files/y.pdf"}).insert().submit()
+						"sanctioned_amount": 1500000, "interest_rate": 8, "tenure_months": 240, "sanction_letter": fx.private_pdf("y")}).insert().submit()
 		c.reload(); c.record_rejection("Policy")
 		self.assertEqual(self.status(a), "Query Raised")
 		self.assertEqual(self.status(b), "Sanctioned")
@@ -70,7 +70,7 @@ class TestMultiLender(DSATestCase):
 	def test_positive_amount_and_agreement_required(self):
 		a = fx.make_link(self.app, self.X, self.lx); fx.submit_link(a)
 		san = frappe.get_doc({"doctype": "DSA Loan Sanction", "bank_link": a.name, "sanction_reference": "S", "sanction_date": frappe.utils.nowdate(),
-							  "sanctioned_amount": 500000, "interest_rate": 8, "tenure_months": 120, "sanction_letter": "/private/files/s.pdf"}).insert(); san.submit()
+							  "sanctioned_amount": 500000, "interest_rate": 8, "tenure_months": 120, "sanction_letter": fx.private_pdf("s")}).insert(); san.submit()
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc({"doctype": "DSA Loan Disbursement", "sanction": san.name, "amount": 1000}).insert()  # sanction not Accepted
 		self.assertRaises(frappe.ValidationError, lambda: fx.disburse(fx.sanction_to_ready(fx.make_link(self.app, self.Y, self.ly), 1000), 0))
@@ -90,7 +90,7 @@ class TestMultiLender(DSATestCase):
 		fx.make_rule(self.lx, pan); fx.make_rule(self.lx, salary)
 		fx.make_rule(self.ly, pan); fx.make_rule(self.ly, salary); fx.make_rule(self.ly, bank)
 		frappe.get_doc({"doctype": "DSA Loan Document", "application": self.app.name, "document_type": pan, "party_role": "Applicant",
-						"party_name": "Test Applicant", "file": "/private/files/pan.pdf", "status": "Pending"}).insert()
+						"party_name": "Test Applicant", "file": fx.private_pdf("pan"), "status": "Pending"}).insert()
 		x, y = fx.make_link(self.app, self.X, self.lx), fx.make_link(self.app, self.Y, self.ly)
 		rx = frappe.get_all("DSA Lender Submission Document", filters={"bank_link": x.name}, fields=["name", "document_type", "status", "file"])
 		ry = frappe.get_all("DSA Lender Submission Document", filters={"bank_link": y.name}, fields=["name", "document_type", "status", "file"])
@@ -99,33 +99,37 @@ class TestMultiLender(DSATestCase):
 		self.assertEqual(px.file, py.file)  # same physical file reused
 		self.assertNotEqual(px.name, py.name)  # separate requirement records
 		frappe.set_user("Administrator")
-		frappe.db.set_value("DSA Lender Submission Document", px.name, "uploaded_by", "someone@example.com")
+		frappe.db.set_value("DSA Lender Submission Document", px.name, "uploaded_by", fx.make_user("qa-"+fx.uid()+"@example.com", ["Document Executive"]).name)
 		frappe.get_doc({"doctype": "DSA Document Verification", "application": self.app.name, "submission_document": px.name, "result": "Verified"}).insert()
 		self.assertEqual(frappe.db.get_value("DSA Lender Submission Document", px.name, "status"), "Verified")
 		self.assertEqual(frappe.db.get_value("DSA Lender Submission Document", py.name, "status"), "Uploaded")  # Y untouched
-		self.assertEqual(frappe.db.get_value("DSA Loan Document", {"application": self.app.name, "document_type": pan}, "status"), "Pending")
+		self.assertEqual(frappe.db.get_value("DSA Loan Document", {"application": self.app.name, "document_type": pan}, "status"), "Uploaded")
 
 	def test_rejected_document_resubmission_and_maker_checker(self):
 		pan = fx.make_doc_type("PAN2")
 		fx.make_rule(self.lx, pan)
 		frappe.get_doc({"doctype": "DSA Loan Document", "application": self.app.name, "document_type": pan, "party_role": "Applicant",
-						"party_name": "Test Applicant", "file": "/private/files/p1.pdf"}).insert()
+						"party_name": "Test Applicant", "file": fx.private_pdf("p1")}).insert()
 		x = fx.make_link(self.app, self.X, self.lx)
 		sd = frappe.get_doc("DSA Lender Submission Document", {"bank_link": x.name, "document_type": pan})
-		frappe.db.set_value(sd.doctype, sd.name, "uploaded_by", "admin2@example.com")
+		frappe.db.set_value(sd.doctype, sd.name, "uploaded_by", fx.make_user("qa-"+fx.uid()+"@example.com", ["Document Executive"]).name)
 		with self.assertRaises(frappe.ValidationError):  # cannot be verified by editing status directly
 			d = frappe.get_doc(sd.doctype, sd.name); d.status = "Verified"; d.save()
 		frappe.get_doc({"doctype": "DSA Document Verification", "application": self.app.name, "submission_document": sd.name,
 						"result": "Rejected", "remarks": "blurry"}).insert()
 		sd.reload(); self.assertEqual(sd.status, "Rejected")
-		sd.file = "/private/files/p2.pdf"; sd.save()
+		sd.file = fx.private_pdf("p2"); sd.save()
 		sd.reload(); self.assertEqual((sd.status, sd.attempt_no), ("Uploaded", 2))
 		# maker-checker: the uploader may not verify
-		frappe.db.set_value(sd.doctype, sd.name, "uploaded_by", frappe.session.user)
+		checker, _, _ = fx.make_member(self.unit, self.entity, "Other", ["Verification Executive"])
+		frappe.db.set_value(sd.doctype, sd.name, "uploaded_by", checker)
 		frappe.db.set_single_value("DSA Settings", "allow_self_verification", 0)
-		if frappe.session.user != "Administrator":
-			with self.assertRaises(frappe.PermissionError):
+		frappe.set_user(checker)
+		try:
+			with self.assertRaisesRegex(frappe.PermissionError, "uploader"):
 				frappe.get_doc({"doctype": "DSA Document Verification", "application": self.app.name, "submission_document": sd.name, "result": "Verified"}).insert()
+		finally:
+			frappe.set_user("Administrator")
 
 	def test_lender_requires_its_own_verified_documents_before_submission(self):
 		pan = fx.make_doc_type("PAN3"); fx.make_rule(self.lx, pan)

@@ -1,0 +1,74 @@
+{
+ "creation": "2026-12-09 10:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-09 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "DSA",
+ "name": "dsa-dashboard",
+ "owner": "Administrator",
+ "page_name": "dsa-dashboard",
+ "roles": [
+  {
+   "role": "Accounts Executive"
+  },
+  {
+   "role": "Branch Manager"
+  },
+  {
+   "role": "Credit Analyst"
+  },
+  {
+   "role": "Credit Manager"
+  },
+  {
+   "role": "DSA Admin"
+  },
+  {
+   "role": "DSA Agent"
+  },
+  {
+   "role": "DSA Organization Manager"
+  },
+  {
+   "role": "DSA Owner"
+  },
+  {
+   "role": "Document Executive"
+  },
+  {
+   "role": "Franchise Manager"
+  },
+  {
+   "role": "Franchise Owner"
+  },
+  {
+   "role": "Legal Executive"
+  },
+  {
+   "role": "Loan Processing Executive"
+  },
+  {
+   "role": "Relationship Manager"
+  },
+  {
+   "role": "Sales Executive"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "Technical Executive"
+  },
+  {
+   "role": "Telecaller"
+  },
+  {
+   "role": "Verification Executive"
+  }
+ ],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "DSA Dashboard"
+}

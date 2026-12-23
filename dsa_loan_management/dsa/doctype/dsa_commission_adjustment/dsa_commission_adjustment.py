@@ -14,8 +14,8 @@ class DSACommissionAdjustment(Document):
 		if not flt(self.amount) or not self.reason:
 			frappe.throw(_("Amount and reason are required."), frappe.ValidationError)
 		com = frappe.db.get_value("DSA Commission", self.commission, "status")
-		if com == "Cancelled":
-			frappe.throw(_("Commission is cancelled."), frappe.ValidationError)
+		if com in commission.INACTIVE:
+			frappe.throw(_("Commission is inactive."), frappe.ValidationError)
 
 	def before_submit(self):
 		if self.owner == frappe.session.user and frappe.session.user != "Administrator":

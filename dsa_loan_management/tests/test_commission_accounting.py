@@ -13,14 +13,16 @@ from dsa_loan_management.tests.compat import DSATestCase
 class CommissionBase(DSATestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
-		self.dsa = fx.make_entity("DSA"); self.fr = fx.make_entity("Franchise")
-		self.hq = fx.make_unit(self.dsa); self.fu = fx.make_unit(self.fr, "Franchise")
+		company = fx.available_company()
+		self.dsa = fx.make_entity("DSA", company=company)
+		self.fr = fx.make_entity("Franchise", company=fx.available_company())
+		self.hq = fx.make_unit(self.dsa); self.fu = fx.make_unit(self.fr, "Franchise", fx.make_unit(self.fr), business_owner=self.dsa.name, operating_entity=self.fr.name)
 		self.lender = fx.make_lender(); self.product = fx.make_product(); self.llp = fx.make_lender_product(self.lender, self.product)
 		self.customer = fx.make_customer(owner=self.dsa.name)
 
 	def rule(self, rule_type="Lender Commission", **kw):
 		return frappe.get_doc({"doctype": "DSA Commission Rule", "rule_name": "R" + fx.uid(), "rule_type": rule_type, "lender": self.lender.name,
-							   "calculation_type": "Percentage", "value": 1.0, **kw}).insert()
+							   "calculation_base": "Disbursed Amount", "calculation_type": "Percentage", "value": 1.0, **kw}).insert()
 
 	def disbursed(self, unit=None, entity=None, amount=1000000, **appkw):
 		app = fx.make_application(unit or self.hq, entity or self.dsa, self.product, self.customer, **appkw)
@@ -88,7 +90,7 @@ class TestCommissionCalculation(CommissionBase):
 		self.assertTrue(frappe.db.exists("DSA Automation Log", f"commission::{d.name}"))
 
 	def test_shares_exceeding_gross_blocked(self):
-		self.rule(value=1.0); self.rule("Agent Commission", value=150, calculation_base="Gross Commission")
+		self.rule(value=1.0); self.rule("Agent Commission", value=2, calculation_base="Disbursed Amount")
 		_, d = self.disbursed(dsa_agent=frappe.get_doc({"doctype": "DSA Agent", "agent_name": "A", "entity": self.dsa.name}).insert().name)
 		self.assertIsNone(commission.create_commission_for_disbursement(d.name))
 
@@ -120,10 +122,17 @@ class AccountingBase(CommissionBase):
 		if not (s.commission_item and s.payout_item and row and row.income_account and row.commission_expense_account):
 			self.skipTest("Configure DSA Settings (items + one company accounting row) to run accounting tests.")
 		self.company = row.company
-		frappe.db.set_value("DSA Entity", self.dsa.name, "company", self.company)
-		frappe.db.set_value("DSA Entity", self.fr.name, "company", self.company)
-		if not frappe.db.get_value("DSA Lender", self.lender.name, "customer"):
-			self.skipTest("Link a Customer on the test lender.")
+		from dsa_loan_management.seed.demo26 import mode
+		self.mode = mode(self.company)
+		self.dsa = frappe.get_doc("DSA Entity", {"company": self.company})
+		self.hq = fx.make_unit(self.dsa)
+		self.fu = fx.make_unit(self.fr, "Franchise", fx.make_unit(self.fr), business_owner=self.dsa.name,
+							   operating_entity=self.fr.name, commission_arrangement="Centralized")
+		self.customer = fx.make_customer(owner=self.dsa.name)
+		self.lender.customer = frappe.db.get_value("Customer", {"disabled": 0, "customer_type": "Company"}, "name")
+		self.lender.save()
+		self.fr.supplier = frappe.db.get_value("Supplier", {"disabled": 0}, "name")
+		self.fr.save()
 		self.rule(value=2.0); self.rule("Franchise Share", value=50, calculation_base="Gross Commission")
 
 	def invoiced_commission(self):
@@ -169,8 +178,8 @@ class TestPayoutStatement(AccountingBase):
 	def _statement(self, c, reported, tds=0, dispute="None"):
 		inv = frappe.db.get_value("DSA Commission", c, "outstanding_amount")
 		return frappe.get_doc({"doctype": "DSA Lender Payout Statement", "lender": self.lender.name, "company": self.company, "statement_date": nowdate(),
-							   "period_from": nowdate(), "period_to": nowdate(), "statement_file": "/private/files/st.pdf",
-							   "mode_of_payment": frappe.db.get_value("Mode of Payment", {}, "name"), "receipt_reference": "UTR" + fx.uid(), "receipt_date": nowdate(),
+							   "period_from": nowdate(), "period_to": nowdate(), "statement_file": fx.private_pdf("st"),
+							   "mode_of_payment": self.mode, "receipt_reference": "UTR" + fx.uid(), "receipt_date": nowdate(),
 							   "items": [{"commission": c, "reported_amount": reported, "tds_amount": tds, "dispute_status": dispute}]}).insert()
 
 	def test_full_and_partial_receipt_with_tds(self):
@@ -187,8 +196,8 @@ class TestPayoutStatement(AccountingBase):
 		total = frappe.db.get_value("DSA Commission", c, "invoice_total")
 		short = self._statement(c, total - 100)
 		self.assertEqual((short.items[0].variance_type, short.items[0].difference), ("Short Payment", -100.0))
-		excess = self._statement(c, total + 50)
-		self.assertEqual((excess.items[0].variance_type, excess.items[0].applied_amount, excess.items[0].dispute_status), ("Excess Payment", total, "Disputed"))
+		with self.assertRaisesRegex(frappe.ValidationError, "excess cash"):
+			self._statement(c, total + 50)
 
 	def test_statement_cancellation_reverses_receipt_and_vouchers(self):
 		c, _, si = self.invoiced_commission()
@@ -209,7 +218,7 @@ class TestPayoutStatement(AccountingBase):
 			self.skipTest("Second company required.")
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc({"doctype": "DSA Lender Payout Statement", "lender": self.lender.name, "company": other, "statement_date": nowdate(), "period_from": nowdate(),
-							"period_to": nowdate(), "statement_file": "/private/files/x.pdf", "mode_of_payment": "Cash", "receipt_reference": "x", "receipt_date": nowdate(),
+							"period_to": nowdate(), "statement_file": fx.private_pdf("x"), "mode_of_payment": "Cash", "receipt_reference": "x", "receipt_date": nowdate(),
 							"items": [{"commission": c, "reported_amount": 1}]}).insert()
 
 
@@ -243,18 +252,22 @@ class TestClawbackAndFranchiseSettlement(AccountingBase):
 			fs.generate_invoice()  # not approved
 		fs.submit_for_approval(); fs.reload(); fs.approve(); fs.reload(); pi = fs.generate_invoice()
 		fs.reload(); half = fs.net_payable / 2
-		fs.record_payment(half, frappe.db.get_value("Mode of Payment", {}, "name"), "R1"); fs.reload()
+		fs.record_payment(half, self.mode, "R1"); fs.reload()
 		self.assertEqual(fs.status, "Partially Paid")
-		fs.record_payment(fs.outstanding_amount, frappe.db.get_value("Mode of Payment", {}, "name"), "R2"); fs.reload()
+		fs.record_payment(fs.outstanding_amount, self.mode, "R2"); fs.reload()
 		self.assertEqual((fs.status, round(fs.outstanding_amount, 2)), ("Paid", 0.0))
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc("Purchase Invoice", pi).cancel()  # must go through the settlement
 
 	def test_tds_comes_from_erpnext_tax_withholding_category(self):
-		cat = frappe.db.get_value("Tax Withholding Category", {}, "name")
+		cat = frappe.db.get_value("Tax Withholding Category", "Commission / Brokerage - Company", "name")
 		if not cat or not frappe.get_single("DSA Settings").payout_tds_enabled:
 			self.skipTest("Needs a Tax Withholding Category and payout TDS enabled in DSA Settings.")
-		frappe.db.set_value("DSA Entity", self.fr.name, "tax_withholding_category", cat)
+		supplier = frappe.get_doc("Supplier", self.fr.supplier)
+		supplier.tax_withholding_category = cat
+		supplier.save()
+		self.fr.tax_withholding_category = cat
+		self.fr.save()
 		c = self._received()
 		fs = frappe.get_doc({"doctype": "DSA Franchise Settlement", "franchise_entity": self.fr.name, "company": self.company, "period_from": nowdate(), "period_to": nowdate(),
 							 "items": [{"commission": c, "share_row": frappe.get_doc("DSA Commission", c).shares[0].name, "gross_share": 1, "net_amount": 1}]}).insert()

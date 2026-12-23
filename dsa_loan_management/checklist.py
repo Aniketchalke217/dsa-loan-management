@@ -70,8 +70,6 @@ def update_progress(app_name: str) -> None:
 	pending = [d for d in mandatory if d.status not in ("Verified", "Waived")]
 	frappe.db.set_value("DSA Loan Application", app_name, "pending_mandatory_documents", len(pending), update_modified=False)
 	status = frappe.db.get_value("DSA Loan Application", app_name, "status")
-	if not mandatory:
-		return
 	uploaded_all = all(d.status in ("Uploaded", "Verified", "Waived") for d in mandatory)
 	try:
 		if status == "Document Collection" and uploaded_all:

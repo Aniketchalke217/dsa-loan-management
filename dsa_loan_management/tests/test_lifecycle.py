@@ -11,13 +11,13 @@ from dsa_loan_management.tests.compat import DSATestCase
 class TestLifecycle(DSATestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
-		self.entity = fx.make_entity()
+		self.entity = fx.make_entity(company=fx.available_company())
 		self.unit = fx.make_unit(self.entity)
 		self.lender = fx.make_lender()
 		self.product = fx.make_product()
 		self.llp = fx.make_lender_product(self.lender, self.product)
 		self.rule = frappe.get_doc({"doctype": "DSA Commission Rule", "rule_name": "R" + fx.uid(), "rule_type": "Lender Commission",
-									"lender": self.lender.name, "calculation_type": "Percentage", "value": 1.0}).insert()
+									"lender": self.lender.name, "calculation_base": "Disbursed Amount", "calculation_type": "Percentage", "value": 1.0}).insert()
 		self.customer = fx.make_customer(owner=self.entity.name)
 		self.app = fx.make_application(self.unit, self.entity, self.product, self.customer)
 
@@ -85,8 +85,8 @@ class TestLifecycle(DSATestCase):
 							   "lender_loan_product": self.llp.name}).insert()
 		workflow.transition_link(link.name, "Submitted")
 		san = frappe.get_doc({"doctype": "DSA Loan Sanction", "bank_link": link.name, "sanction_reference": "S1", "sanction_date": nowdate(),
-							  "sanctioned_amount": 2000000, "interest_rate": 8.5, "tenure_months": 240, "sanction_letter": "/private/files/x.pdf"}).insert().submit()
-		agr = frappe.get_doc({"doctype": "DSA Loan Agreement", "sanction": san.name, "agreement_file": "/private/files/a.pdf"}).insert()
+							  "sanctioned_amount": 2000000, "interest_rate": 8.5, "tenure_months": 240, "sanction_letter": fx.private_pdf("x")}).insert().submit()
+		agr = frappe.get_doc({"doctype": "DSA Loan Agreement", "sanction": san.name, "agreement_file": fx.private_pdf("a")}).insert()
 		agr.mark_executed(); agr.reload(); agr.verify()
 		return link, san
 

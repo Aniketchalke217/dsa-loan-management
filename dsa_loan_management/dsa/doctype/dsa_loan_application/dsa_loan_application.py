@@ -20,6 +20,7 @@ class DSALoanApplication(Document):
 	def validate(self):
 		workflow.guard_direct_status_edit(self)
 		attribution.assert_origin_unchanged(self)
+		attribution.complete_scope(self)
 		self.validate_parties()
 		self.validate_product_limits()
 		self.validate_receiver()

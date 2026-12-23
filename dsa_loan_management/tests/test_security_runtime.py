@@ -10,7 +10,7 @@ SENSITIVE = ("pan_number", "monthly_income", "existing_monthly_emi", "aadhaar_la
 
 def as_user(user):
 	frappe.set_user(user)
-	frappe.local.__dict__.pop("dsa_scope_cache", None)
+	frappe.local.flags.pop("dsa_scope_cache", None)
 
 
 class TestSecurityRuntime(DSATestCase):
@@ -191,7 +191,7 @@ class TestSecurityRuntime(DSATestCase):
 			as_user("Administrator")
 
 	def test_reports_are_permission_scoped(self):
-		from dsa_loan_management.dsa.report.application_pipeline import application_pipeline as rp
+		from dsa_loan_management.dsa.report.dsa_application_pipeline import dsa_application_pipeline as rp
 		u, _ = self.user("Branch Manager", self.b1)
 		as_user(u)
 		try:

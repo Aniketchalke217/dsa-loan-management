@@ -15,11 +15,26 @@
   "mode_of_payment",
   "reference_no",
   "reference_date",
+  "sec_input_gst",
+  "apply_input_gst",
+  "company_registration",
+  "party_registration",
+  "supplier_bill_no",
+  "supplier_bill_date",
+  "supplier_state_code",
+  "supply_state_code",
+  "supplier_gst",
+  "purchase_gst_template",
+  "input_cgst",
+  "input_sgst",
+  "input_igst",
   "sec_items",
   "items",
   "total_amount",
   "total_tds",
   "sec_acc",
+  "purchase_invoice",
+  "net_paid",
   "payment_entry",
   "journal_entry",
   "remarks",
@@ -202,12 +217,115 @@
    "options": "Employee",
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "sec_input_gst",
+   "label": "Supplier GST",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.party_doctype=='DSA Agent'"
+  },
+  {
+   "fieldname": "apply_input_gst",
+   "label": "Apply GST from supplier invoice",
+   "fieldtype": "Check",
+   "description": "Use only for a verified taxable invoice with eligible input credit. Share amounts must exclude GST."
+  },
+  {
+   "fieldname": "supplier_bill_no",
+   "label": "Supplier Invoice Number",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "supplier_bill_date",
+   "label": "Supplier Invoice Date",
+   "fieldtype": "Date",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "supplier_state_code",
+   "label": "Supplier GST State Code",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "supply_state_code",
+   "label": "Place of Supply State Code",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "supplier_gst",
+   "label": "GST on Supplier Invoice",
+   "fieldtype": "Currency",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "purchase_gst_template",
+   "label": "Purchase GST Template Override",
+   "fieldtype": "Link",
+   "options": "Purchase Taxes and Charges Template",
+   "depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "input_cgst",
+   "label": "Input CGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "input_sgst",
+   "label": "Input SGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "input_igst",
+   "label": "Input IGST",
+   "fieldtype": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "purchase_invoice",
+   "label": "Purchase Invoice",
+   "fieldtype": "Link",
+   "options": "Purchase Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "net_paid",
+   "label": "Agent Net Paid",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "company_registration",
+   "label": "Company GST Registration",
+   "fieldtype": "Link",
+   "options": "DSA GST Registration",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
+  },
+  {
+   "fieldname": "party_registration",
+   "label": "Supplier GST Registration",
+   "fieldtype": "Link",
+   "options": "DSA GST Registration",
+   "depends_on": "eval:doc.apply_input_gst",
+   "mandatory_depends_on": "eval:doc.apply_input_gst"
   }
  ],
  "index_web_pages_for_search": 0,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-22 06:43:25.060188",
  "modified_by": "Administrator",
  "module": "DSA",
  "name": "DSA Commission Settlement",

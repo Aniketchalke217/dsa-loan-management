@@ -49,3 +49,20 @@ scheduler_events = {"daily": ["dsa_loan_management.tasks.daily"]}
 # Extension points (empty by default; other apps register providers here)
 # dsa_credit_bureau_providers = {"my_cibil": "my_app.cibil.MyCibilProvider"}
 # dsa_lender_providers = {"hdfc_api": "my_app.hdfc.HdfcProvider"}
+# Apps screen entry for the DSA business workbench
+add_to_apps_screen = [
+    {
+        "name": "dsa_loan_management",
+        "logo": "/assets/frappe/images/frappe-framework-logo.svg",
+        "title": "DSA Loan Management",
+        "route": "/desk/dsa-workbench",
+        "has_permission": "dsa_loan_management.workbench.has_workbench_access",
+    }
+]
+extend_doctype_class = {
+	"CRM Lead": ["dsa_loan_management.display.CRMDisplay", "dsa_loan_management.engagement.LeadViews"],
+	"CRM Deal": ["dsa_loan_management.display.CRMDisplay"],
+}
+
+boot_session = "dsa_loan_management.display.boot_titles"
+app_include_js = ["/assets/dsa_loan_management/js/link_titles.js"]

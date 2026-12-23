@@ -161,7 +161,7 @@ def calc_commission(base, calculation_type, value, min_amount=0, max_amount=0) -
 def select_rule(rules, ctx, on: date):
 	"""Pick the most specific active rule. rules: list of dicts. ctx keys: lender, loan_product,
 	lender_loan_product, business_model, commission_arrangement. Non-matching specific fields exclude a rule."""
-	best, best_key = None, None
+	best, best_key, ambiguous = None, None, False
 	for r in rules:
 		if not r.get("is_active", 1):
 			continue
@@ -178,9 +178,13 @@ def select_rule(rules, ctx, on: date):
 				spec += weight
 		if not ok:
 			continue
-		k = (-spec, int(r.get("priority") or 10), r.get("name") or "")
+		k = (-spec, int(r.get("priority") or 10))
 		if best_key is None or k < best_key:
-			best, best_key = r, k
+			best, best_key, ambiguous = r, k, False
+		elif k == best_key:
+			ambiguous = True
+	if ambiguous:
+		raise ValueError("Multiple matching commission rules have equal specificity and priority.")
 	return best
 
 
