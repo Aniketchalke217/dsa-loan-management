@@ -59,3 +59,11 @@ jspm_packages/
 build/
 lib/
 *.py[codz]
+
+# Local credential exports and private site configuration
+DSA-user-logins*.csv
+private-dsa-release/
+site_config.json
+common_site_config.json
+.env.local
+.env.*.local
